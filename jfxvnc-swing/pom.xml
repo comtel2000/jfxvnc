@@ -4,39 +4,30 @@
 	<parent>
 		<groupId>org.jfxvnc</groupId>
 		<artifactId>jfxvnc-parent</artifactId>
-		<version>1.2.1-SNAPSHOT</version>
+		<version>2.0.0-SNAPSHOT</version>
 	</parent>
 	<artifactId>jfxvnc-swing</artifactId>
-	<properties>
-		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-		<maven.compiler.source>1.8</maven.compiler.source>
-		<maven.compiler.target>1.8</maven.compiler.target>
-	</properties>
 	<name>jfxvnc-swing</name>
-	<description>JavaFX Swing UI components</description>
-	<url>http://jfxvnc.org</url>
+	<description>Pure Java Swing VNC viewer UI components (no JavaFX dependencies)</description>
 
 	<dependencies>
 		<dependency>
 			<groupId>org.jfxvnc</groupId>
 			<artifactId>jfxvnc-net</artifactId>
-			<version>${project.version}</version>
-		</dependency>
-		<dependency>
-			<groupId>junit</groupId>
-			<artifactId>junit</artifactId>
 		</dependency>
 		<dependency>
 			<groupId>org.slf4j</groupId>
 			<artifactId>slf4j-api</artifactId>
 		</dependency>
 		<dependency>
-			<groupId>ch.qos.logback</groupId>
-			<artifactId>logback-classic</artifactId>
-			<version>1.2.3</version>
-			<scope>provided</scope>
+			<groupId>org.slf4j</groupId>
+			<artifactId>slf4j-simple</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.junit.jupiter</groupId>
+			<artifactId>junit-jupiter</artifactId>
+			<scope>test</scope>
 		</dependency>
 	</dependencies>
-
-
 </project>

@@ -21,14 +21,14 @@
 							maxWidth="1.7976931348623157E308" minWidth="100.0" prefWidth="250.0" />
 					</columnConstraints>
 					<children>
-						<Text strokeType="OUTSIDE" strokeWidth="0.0" text="%build.header" />
+						<Label text="%build.header" style="-fx-font-weight: bold;" />
 						<TextArea fx:id="build" editable="false" prefHeight="200.0"
 							prefWidth="200.0" GridPane.columnSpan="2" GridPane.rowIndex="1">
 							<font>
 								<Font size="10.0" />
 							</font>
 						</TextArea>
-						<Text strokeType="OUTSIDE" strokeWidth="0.0" text="%license.header"
+						<Label text="%license.header" style="-fx-font-weight: bold;"
 							GridPane.rowIndex="2" />
 						<TextArea fx:id="license" editable="false" prefHeight="200.0"
 							prefWidth="200.0" text="%license.text" GridPane.columnSpan="2"
@@ -37,8 +37,8 @@
 								<Font size="10.0" />
 							</font>
 						</TextArea>
-						<Text strokeType="OUTSIDE" strokeWidth="0.0"
-							text="%third-license.header" GridPane.rowIndex="4" />
+						<Label text="%third-license.header" style="-fx-font-weight: bold;"
+							GridPane.rowIndex="4" />
 						<TextArea fx:id="thirdLicense" editable="false"
 							prefHeight="200.0" prefWidth="200.0" text="%third-license.text"
 							GridPane.columnSpan="2" GridPane.rowIndex="5">

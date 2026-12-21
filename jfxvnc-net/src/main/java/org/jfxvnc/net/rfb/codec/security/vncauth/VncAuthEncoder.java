@@ -1,49 +1,38 @@
-/*******************************************************************************
- * Copyright (c) 2016 comtel inc.
- *
- * Licensed under the Apache License, version 2.0 (the "License"); you may not use this file except
- * in compliance with the License. You may obtain a copy of the License at:
- *
- * http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software distributed under the License
- * is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express
- * or implied. See the License for the specific language governing permissions and limitations under
- * the License.
- *******************************************************************************/
 package org.jfxvnc.net.rfb.codec.security.vncauth;
-
-import java.nio.charset.StandardCharsets;
-import java.security.spec.KeySpec;
-
-import javax.crypto.Cipher;
-import javax.crypto.SecretKey;
-import javax.crypto.SecretKeyFactory;
-import javax.crypto.spec.DESKeySpec;
-
-import org.jfxvnc.net.rfb.codec.security.RfbSecurityEncoder;
-import org.jfxvnc.net.rfb.exception.ProtocolException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.handler.codec.MessageToByteEncoder;
+import java.nio.charset.StandardCharsets;
+import java.security.spec.KeySpec;
+import javax.crypto.Cipher;
+import javax.crypto.SecretKey;
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.DESKeySpec;
+import org.jfxvnc.net.rfb.codec.security.RfbSecurityEncoder;
+import org.jfxvnc.net.rfb.exception.AuthenticationException;
+import org.jfxvnc.net.rfb.exception.VncErrorCode;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-public class VncAuthEncoder extends MessageToByteEncoder<VncAuthSecurityMessage> implements RfbSecurityEncoder {
+public class VncAuthEncoder extends MessageToByteEncoder<VncAuthSecurityMessage>
+    implements RfbSecurityEncoder {
 
   private static Logger logger = LoggerFactory.getLogger(VncAuthEncoder.class);
 
   @Override
-  protected void encode(ChannelHandlerContext ctx, VncAuthSecurityMessage msg, ByteBuf out) throws Exception {
+  protected void encode(ChannelHandlerContext ctx, VncAuthSecurityMessage msg, ByteBuf out)
+      throws Exception {
     byte[] enc = encryptPassword(msg);
     logger.debug("VNC Auth encrypted: {}", enc);
     out.writeBytes(enc);
   }
 
-  private byte[] encryptPassword(VncAuthSecurityMessage msg) throws ProtocolException {
-    if (msg.getChallenge().length != 16)
-      throw new ProtocolException("invalid challenge length " + msg.getChallenge().length);
+  private byte[] encryptPassword(VncAuthSecurityMessage msg) throws AuthenticationException {
+    if (msg.getChallenge().length != 16) {
+      throw new AuthenticationException(
+          VncErrorCode.AUTH_INVALID_CHALLENGE, msg.getChallenge().length);
+    }
     try {
       byte[] keyBytes = new byte[DESKeySpec.DES_KEY_LEN];
       byte[] pwdBytes = String.valueOf(msg.getPassword()).getBytes(StandardCharsets.US_ASCII);
@@ -61,7 +50,7 @@ public class VncAuthEncoder extends MessageToByteEncoder<VncAuthSecurityMessage>
       return cipher.doFinal(msg.getChallenge());
 
     } catch (Exception e) {
-      throw new ProtocolException("encrypt password failed", e);
+      throw new AuthenticationException(VncErrorCode.AUTH_ENCRYPTION_FAILED, e);
     }
   }
 
@@ -73,5 +62,4 @@ public class VncAuthEncoder extends MessageToByteEncoder<VncAuthSecurityMessage>
     }
     return f;
   }
-
 }

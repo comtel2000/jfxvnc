@@ -1,41 +1,26 @@
-/*******************************************************************************
- * Copyright (c) 2016 comtel inc.
- *
- * Licensed under the Apache License, version 2.0 (the "License"); you may not use this file except
- * in compliance with the License. You may obtain a copy of the License at:
- *
- * http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software distributed under the License
- * is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express
- * or implied. See the License for the specific language governing permissions and limitations under
- * the License.
- *******************************************************************************/
 package org.jfxvnc.net.rfb.codec.decoder.rect;
 
+import io.netty.buffer.ByteBuf;
+import io.netty.channel.ChannelHandlerContext;
 import java.util.List;
 import java.util.zip.DataFormatException;
 import java.util.zip.Inflater;
-
 import org.jfxvnc.net.rfb.codec.PixelFormat;
 import org.jfxvnc.net.rfb.render.rect.ZlibImageRect;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.netty.buffer.ByteBuf;
-import io.netty.channel.ChannelHandlerContext;
-
 public class ZlibRectDecoder extends RawRectDecoder {
 
-  private static Logger logger = LoggerFactory.getLogger(ZlibRectDecoder.class);
+  private static final Logger logger = LoggerFactory.getLogger(ZlibRectDecoder.class);
 
   private final Inflater inflater;
   private boolean initialized;
 
   public ZlibRectDecoder(PixelFormat pixelFormat) {
     super(pixelFormat);
-    initialized = false;
-    inflater = new Inflater();
+    this.initialized = false;
+    this.inflater = new Inflater();
   }
 
   @Override
@@ -59,38 +44,57 @@ public class ZlibRectDecoder extends RawRectDecoder {
   protected void sendRect(ChannelHandlerContext ctx, ByteBuf frame, List<Object> out) {
     initialized = false;
     if (frame.hasArray()) {
-      inflater.setInput(frame.array(), 0, frame.capacity());
+      inflater.setInput(frame.array(), frame.arrayOffset() + frame.readerIndex(), capacity);
+      frame.skipBytes(capacity);
     } else {
-      byte[] array = new byte[frame.readableBytes()];
-      frame.getBytes(frame.readerIndex(), array);
+      byte[] array = new byte[capacity];
+      frame.readBytes(array);
       inflater.setInput(array);
     }
-    byte[] result = new byte[rect.getWidth() * rect.getHeight() * bpp];
+
+    int expectedLength = rect.width() * rect.height() * bpp;
+    byte[] result = new byte[expectedLength];
     try {
-      int resultLength = inflater.inflate(result);
-      if (resultLength != result.length) {
-        logger.error("incorrect zlib ({}/{})", resultLength, result.length);
+      int offset = 0;
+      while (offset < expectedLength && !inflater.needsInput()) {
+        int count = inflater.inflate(result, offset, expectedLength - offset);
+        if (count == 0) {
+          break;
+        }
+        offset += count;
+      }
+      if (offset != expectedLength) {
+        logger.error("incorrect zlib ({}/{})", offset, expectedLength);
         return;
       }
 
       if (bpp == 1) {
-        out.add(new ZlibImageRect(rect.getX(), rect.getY(), rect.getWidth(), rect.getHeight(), frame.copy(), rect.getWidth()));
+        ByteBuf pixels = ctx.alloc().buffer(expectedLength, expectedLength);
+        pixels.writeBytes(result);
+        out.add(
+            new ZlibImageRect(
+                rect.x(), rect.y(), rect.width(), rect.height(), pixels, rect.width()));
         return;
       }
 
-      int i = 0;
-      ByteBuf pixels = ctx.alloc().buffer(result.length - (result.length / 4));
-      while (pixels.isWritable()) {
-        pixels.writeByte(result[i + redPos] & 0xFF);
-        pixels.writeByte(result[i + 1] & 0xFF);
-        pixels.writeByte(result[i + bluePos] & 0xFF);
-        i += 4;
+      int size = expectedLength - (expectedLength / 4);
+      ByteBuf pixels = ctx.alloc().buffer(size, size);
+      for (int i = 0; i < expectedLength; i += 4) {
+        pixels.writeByte(result[i + redPos]);
+        pixels.writeByte(result[i + 1]);
+        pixels.writeByte(result[i + bluePos]);
       }
-      out.add(new ZlibImageRect(rect.getX(), rect.getY(), rect.getWidth(), rect.getHeight(), pixels, rect.getWidth() * 3));
+      out.add(
+          new ZlibImageRect(
+              rect.x(), rect.y(), rect.width(), rect.height(), pixels, rect.width() * 3));
 
     } catch (DataFormatException e) {
       logger.error(e.getMessage(), e);
-      return;
     }
+  }
+
+  @Override
+  public void close() {
+    inflater.end();
   }
 }

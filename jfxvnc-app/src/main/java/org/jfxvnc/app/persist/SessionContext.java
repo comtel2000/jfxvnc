@@ -1,16 +1,3 @@
-/*******************************************************************************
- * Copyright (c) 2016 comtel inc.
- *
- * Licensed under the Apache License, version 2.0 (the "License"); you may not use this file except
- * in compliance with the License. You may obtain a copy of the License at:
- *
- * http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software distributed under the License
- * is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express
- * or implied. See the License for the specific language governing permissions and limitations under
- * the License.
- *******************************************************************************/
 package org.jfxvnc.app.persist;
 
 import java.io.IOException;
@@ -25,11 +12,6 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.Optional;
 import java.util.Properties;
-
-import javax.annotation.PreDestroy;
-
-import org.slf4j.LoggerFactory;
-
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.FloatProperty;
@@ -45,10 +27,11 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.TitledPane;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.paint.Color;
+import org.slf4j.LoggerFactory;
 
 public class SessionContext {
 
-  private final static org.slf4j.Logger logger = LoggerFactory.getLogger(SessionContext.class);
+  private static final org.slf4j.Logger logger = LoggerFactory.getLogger(SessionContext.class);
 
   private String name;
   private Path propPath;
@@ -66,8 +49,11 @@ public class SessionContext {
 
   public void setSession(String name) {
     this.name = name;
-    propPath = FileSystems.getDefault().getPath(System.getProperty("user.home"), "." + name + ".properties");
-    streamPath = FileSystems.getDefault().getPath(System.getProperty("user.home"), "." + name + ".history");
+    propPath =
+        FileSystems.getDefault()
+            .getPath(System.getProperty("user.home"), "." + name + ".properties");
+    streamPath =
+        FileSystems.getDefault().getPath(System.getProperty("user.home"), "." + name + ".history");
   }
 
   public Properties getProperties() {
@@ -85,10 +71,10 @@ public class SessionContext {
     }
   }
 
-  @PreDestroy
   public void saveSession() {
     logger.debug("save session");
-    try (OutputStream outStream = Files.newOutputStream(propPath, StandardOpenOption.CREATE, StandardOpenOption.WRITE)) {
+    try (OutputStream outStream =
+        Files.newOutputStream(propPath, StandardOpenOption.CREATE, StandardOpenOption.WRITE)) {
       props.store(outStream, name + " session properties");
     } catch (IOException ex) {
       logger.error(ex.getMessage(), ex);
@@ -99,7 +85,6 @@ public class SessionContext {
     } catch (IOException e) {
       logger.error(e.getMessage(), e);
     }
-
   }
 
   public void bind(final BooleanProperty property, final String propertyName) {
@@ -148,13 +133,18 @@ public class SessionContext {
       }
     } catch (Exception ignored) {
     }
-    toggleGroup.selectedToggleProperty().addListener(o -> {
-      if (toggleGroup.getSelectedToggle() == null) {
-        props.remove(propertyName);
-      } else {
-        props.setProperty(propertyName, Integer.toString(toggleGroup.getToggles().indexOf(toggleGroup.getSelectedToggle())));
-      }
-    });
+    toggleGroup
+        .selectedToggleProperty()
+        .addListener(o -> {
+          if (toggleGroup.getSelectedToggle() == null) {
+            props.remove(propertyName);
+          } else {
+            props.setProperty(
+                propertyName,
+                Integer.toString(
+                    toggleGroup.getToggles().indexOf(toggleGroup.getSelectedToggle())));
+          }
+        });
   }
 
   public void bind(final Accordion accordion, final String propertyName) {
@@ -165,11 +155,13 @@ public class SessionContext {
         break;
       }
     }
-    accordion.expandedPaneProperty().addListener((ov, t, expandedPane) -> {
-      if (expandedPane != null) {
-        props.setProperty(propertyName, expandedPane.getText());
-      }
-    });
+    accordion
+        .expandedPaneProperty()
+        .addListener((ov, t, expandedPane) -> {
+          if (expandedPane != null) {
+            props.setProperty(propertyName, expandedPane.getText());
+          }
+        });
   }
 
   public void bind(final ComboBox<?> combo, final String propertyName) {
@@ -181,9 +173,13 @@ public class SessionContext {
       }
     } catch (Exception ignored) {
     }
-    combo.getSelectionModel().selectedIndexProperty().addListener(o -> {
-      props.setProperty(propertyName, Integer.toString(combo.getSelectionModel().getSelectedIndex()));
-    });
+    combo
+        .getSelectionModel()
+        .selectedIndexProperty()
+        .addListener(o -> {
+          props.setProperty(
+              propertyName, Integer.toString(combo.getSelectionModel().getSelectedIndex()));
+        });
   }
 
   public void bind(final StringProperty property, final String propertyName) {
@@ -199,7 +195,7 @@ public class SessionContext {
 
   /**
    * session scope bindings
-   * 
+   *
    * @return
    */
   public ObservableMap<String, Property<?>> getBindings() {
@@ -211,7 +207,7 @@ public class SessionContext {
 
   /**
    * add session scope binding (Property.getName() required)
-   * 
+   *
    * @param value
    */
   public void addBinding(Property<?> value) {
@@ -313,19 +309,22 @@ public class SessionContext {
   }
 
   private void saveHistory() throws IOException {
-    if (history.isEmpty()) {
+    if (history == null || history.isEmpty()) {
       Files.deleteIfExists(streamPath);
       return;
     }
 
-    try (
-        OutputStream outStream = Files.newOutputStream(streamPath, StandardOpenOption.CREATE, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING)) {
+    try (OutputStream outStream =
+        Files.newOutputStream(
+            streamPath,
+            StandardOpenOption.CREATE,
+            StandardOpenOption.WRITE,
+            StandardOpenOption.TRUNCATE_EXISTING)) {
       try (ObjectOutputStream historyStream = new ObjectOutputStream(outStream)) {
         for (HistoryEntry h : history) {
           historyStream.writeObject(h);
         }
       }
     }
-
   }
 }

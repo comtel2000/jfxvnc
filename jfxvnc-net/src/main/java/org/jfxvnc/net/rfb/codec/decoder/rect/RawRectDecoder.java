@@ -1,25 +1,10 @@
-/*******************************************************************************
- * Copyright (c) 2016 comtel inc.
- *
- * Licensed under the Apache License, version 2.0 (the "License"); you may not use this file except
- * in compliance with the License. You may obtain a copy of the License at:
- *
- * http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software distributed under the License
- * is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express
- * or implied. See the License for the specific language governing permissions and limitations under
- * the License.
- *******************************************************************************/
 package org.jfxvnc.net.rfb.codec.decoder.rect;
-
-import java.util.List;
-
-import org.jfxvnc.net.rfb.codec.PixelFormat;
-import org.jfxvnc.net.rfb.render.rect.RawImageRect;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.ChannelHandlerContext;
+import java.util.List;
+import org.jfxvnc.net.rfb.codec.PixelFormat;
+import org.jfxvnc.net.rfb.render.rect.RawImageRect;
 
 public class RawRectDecoder implements FrameRectDecoder {
 
@@ -32,12 +17,25 @@ public class RawRectDecoder implements FrameRectDecoder {
   protected final int redPos;
   protected final int bluePos;
 
+  protected final int redShift;
+  protected final int greenShift;
+  protected final int blueShift;
+  protected final int redMax;
+  protected final int greenMax;
+  protected final int blueMax;
+
   public RawRectDecoder(PixelFormat pixelFormat) {
     this.pixelFormat = pixelFormat;
-    this.bigEndian = pixelFormat.isBigEndian();
+    this.bigEndian = pixelFormat.bigEndian();
     this.redPos = bigEndian ? 0 : 2;
     this.bluePos = bigEndian ? 2 : 0;
-    this.bpp = pixelFormat.getBytePerPixel();
+    this.bpp = pixelFormat.bytePerPixel();
+    this.redShift = pixelFormat.redShift();
+    this.greenShift = pixelFormat.greenShift();
+    this.blueShift = pixelFormat.blueShift();
+    this.redMax = Math.max(1, pixelFormat.redMax());
+    this.greenMax = Math.max(1, pixelFormat.greenMax());
+    this.blueMax = Math.max(1, pixelFormat.blueMax());
   }
 
   @Override
@@ -53,29 +51,59 @@ public class RawRectDecoder implements FrameRectDecoder {
   @Override
   public void setRect(FrameRect rect) {
     this.rect = rect;
-    this.capacity = rect.getWidth() * rect.getHeight() * bpp;
+    this.capacity = rect.width() * rect.height() * bpp;
   }
 
   protected void sendRect(ChannelHandlerContext ctx, ByteBuf frame, List<Object> out) {
     if (bpp == 1) {
-      ByteBuf pixels = ctx.alloc().buffer(capacity);
-      frame.readBytes(pixels);
-      out.add(new RawImageRect(rect.getX(), rect.getY(), rect.getWidth(), rect.getHeight(), pixels, rect.getWidth()));
+      ByteBuf pixels = frame.readRetainedSlice(capacity);
+      out.add(
+          new RawImageRect(rect.x(), rect.y(), rect.width(), rect.height(), pixels, rect.width()));
       return;
     }
 
-    // reduce 4 byte to 3 byte
-    int size = (capacity * 3) / 4;
-    ByteBuf pixels = ctx.alloc().buffer(size);
-    byte[] buffer = new byte[3];
-    while (pixels.isWritable(3)) {
-      buffer[redPos] = frame.readByte();
-      buffer[1] = frame.readByte();
-      buffer[bluePos] = frame.readByte();
-      pixels.writeBytes(buffer);
-      frame.skipBytes(1);
+    if (bpp == 2) {
+      int pixelCount = capacity / 2;
+      int size = pixelCount * 3;
+      ByteBuf pixels = ctx.alloc().buffer(size, size);
+      for (int i = 0; i < pixelCount; i++) {
+        int v = bigEndian ? frame.readUnsignedShort() : frame.readUnsignedShortLE();
+        writePixel16AsRgb(v, pixels);
+      }
+      out.add(
+          new RawImageRect(
+              rect.x(), rect.y(), rect.width(), rect.height(), pixels, rect.width() * 3));
+      return;
     }
-    out.add(new RawImageRect(rect.getX(), rect.getY(), rect.getWidth(), rect.getHeight(), pixels, rect.getWidth() * 3));
 
+    // reduce 4 byte to 3 byte RGB
+    int pixelCount = capacity / 4;
+    int size = pixelCount * 3;
+    ByteBuf pixels = ctx.alloc().buffer(size, size);
+    if (bigEndian) {
+      for (int i = 0; i < pixelCount; i++) {
+        pixels.writeMedium(frame.readInt() >>> 8);
+      }
+    } else {
+      for (int i = 0; i < pixelCount; i++) {
+        pixels.writeMedium(frame.readIntLE());
+      }
+    }
+    out.add(
+        new RawImageRect(
+            rect.x(), rect.y(), rect.width(), rect.height(), pixels, rect.width() * 3));
+  }
+
+  protected final void writePixel16AsRgb(int pixel16, ByteBuf out) {
+    int r = (((pixel16 >> redShift) & redMax) * 255) / redMax;
+    int g = (((pixel16 >> greenShift) & greenMax) * 255) / greenMax;
+    int b = (((pixel16 >> blueShift) & blueMax) * 255) / blueMax;
+    out.writeByte(r).writeByte(g).writeByte(b);
+  }
+
+  protected final void decodePixel16ToRgb(int pixel16, byte[] rgbOut) {
+    rgbOut[0] = (byte) ((((pixel16 >> redShift) & redMax) * 255) / redMax);
+    rgbOut[1] = (byte) ((((pixel16 >> greenShift) & greenMax) * 255) / greenMax);
+    rgbOut[2] = (byte) ((((pixel16 >> blueShift) & blueMax) * 255) / blueMax);
   }
 }

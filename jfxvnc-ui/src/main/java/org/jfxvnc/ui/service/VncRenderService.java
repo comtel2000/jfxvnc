@@ -1,34 +1,6 @@
-/*******************************************************************************
- * Copyright (c) 2016 comtel inc.
- *
- * Licensed under the Apache License, version 2.0 (the "License"); you may not use this file except
- * in compliance with the License. You may obtain a copy of the License at:
- *
- * http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software distributed under the License
- * is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express
- * or implied. See the License for the specific language governing permissions and limitations under
- * the License.
- *******************************************************************************/
 package org.jfxvnc.ui.service;
 
 import java.util.function.BiConsumer;
-
-import org.jfxvnc.net.rfb.VncConnection;
-import org.jfxvnc.net.rfb.codec.ProtocolState;
-import org.jfxvnc.net.rfb.codec.decoder.BellEvent;
-import org.jfxvnc.net.rfb.codec.decoder.ColourMapEvent;
-import org.jfxvnc.net.rfb.codec.decoder.ServerCutTextEvent;
-import org.jfxvnc.net.rfb.codec.decoder.ServerDecoderEvent;
-import org.jfxvnc.net.rfb.codec.encoder.InputEventListener;
-import org.jfxvnc.net.rfb.render.ConnectInfoEvent;
-import org.jfxvnc.net.rfb.render.ProtocolConfiguration;
-import org.jfxvnc.net.rfb.render.RenderCallback;
-import org.jfxvnc.net.rfb.render.RenderProtocol;
-import org.jfxvnc.net.rfb.render.rect.ImageRect;
-import org.slf4j.LoggerFactory;
-
 import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
@@ -41,84 +13,128 @@ import javafx.beans.property.ReadOnlyStringProperty;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleDoubleProperty;
+import org.jfxvnc.net.rfb.VncConnection;
+import org.jfxvnc.net.rfb.codec.ProtocolState;
+import org.jfxvnc.net.rfb.codec.decoder.BellEvent;
+import org.jfxvnc.net.rfb.codec.decoder.ColourMapEvent;
+import org.jfxvnc.net.rfb.codec.decoder.ServerCutTextEvent;
+import org.jfxvnc.net.rfb.codec.decoder.ServerDecoderEvent;
+import org.jfxvnc.net.rfb.codec.encoder.InputEventListener;
+import org.jfxvnc.net.rfb.render.ConnectInfoEvent;
+import org.jfxvnc.net.rfb.render.RenderCallback;
+import org.jfxvnc.net.rfb.render.RenderProtocol;
+import org.jfxvnc.net.rfb.render.rect.ImageRect;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class VncRenderService implements RenderProtocol {
 
-  private final static org.slf4j.Logger logger = LoggerFactory.getLogger(VncRenderService.class);
+  private static final Logger logger = LoggerFactory.getLogger(VncRenderService.class);
+
+  private static final double MIN_ZOOM_LEVEL = 0.2;
+  private static final double MAX_ZOOM_LEVEL = 5.0;
 
   private final VncConnection con;
+  private final FxProtocolConfiguration fxConfig;
 
   private BiConsumer<ServerDecoderEvent, ImageRect> eventConsumer;
 
   private final BooleanProperty listeningMode = new SimpleBooleanProperty(false);
 
+  private final ReadOnlyBooleanWrapper connected = new ReadOnlyBooleanWrapper(false);
+  private final ReadOnlyBooleanWrapper connecting = new ReadOnlyBooleanWrapper(false);
   private final ReadOnlyBooleanWrapper online = new ReadOnlyBooleanWrapper(false);
   private final ReadOnlyBooleanWrapper bell = new ReadOnlyBooleanWrapper(false);
   private final ReadOnlyStringWrapper serverCutText = new ReadOnlyStringWrapper();
 
   private final ReadOnlyObjectWrapper<ConnectInfoEvent> connectInfo = new ReadOnlyObjectWrapper<>();
-  private final ReadOnlyObjectWrapper<ProtocolState> protocolState = new ReadOnlyObjectWrapper<>(ProtocolState.CLOSED);
-  private final ReadOnlyObjectWrapper<InputEventListener> inputEventListener = new ReadOnlyObjectWrapper<>();
-  private final ReadOnlyObjectWrapper<ColourMapEvent> colourMapEvent = new ReadOnlyObjectWrapper<>();
-
+  private final ReadOnlyObjectWrapper<ProtocolState> protocolState =
+      new ReadOnlyObjectWrapper<>(ProtocolState.CLOSED);
+  private final ReadOnlyObjectWrapper<InputEventListener> inputEventListener =
+      new ReadOnlyObjectWrapper<>();
+  private final ReadOnlyObjectWrapper<ColourMapEvent> colourMapEvent =
+      new ReadOnlyObjectWrapper<>();
   private final ReadOnlyObjectWrapper<Throwable> exceptionCaught = new ReadOnlyObjectWrapper<>();
 
   private ReadOnlyObjectWrapper<ImageRect> image;
 
-  private final double minZoomLevel = 0.2;
-  private final double maxZoomLevel = 5.0;
-
-  private final DoubleProperty zoomLevel = new SimpleDoubleProperty(1);
-  private final BooleanProperty fullSceen = new SimpleBooleanProperty(false);
+  private final DoubleProperty zoomLevel = new SimpleDoubleProperty(1.0);
+  private final BooleanProperty fullScreen = new SimpleBooleanProperty(false);
   private final BooleanProperty restart = new SimpleBooleanProperty(false);
 
   public VncRenderService() {
-    this(new VncConnection());
+    this(createDefaultConnection());
+  }
+
+  private static VncConnection createDefaultConnection() {
+    FxProtocolConfiguration config = new FxProtocolConfiguration();
+    return new VncConnection(
+        r -> {
+          Thread t = new Thread(r);
+          t.setName("vnc-connection-" + t.threadId());
+          t.setDaemon(true);
+          return t;
+        },
+        config);
   }
 
   public VncRenderService(VncConnection con) {
     this.con = con;
+    if (con != null && con.getConfiguration() instanceof FxProtocolConfiguration cfg) {
+      this.fxConfig = cfg;
+    } else {
+      this.fxConfig = new FxProtocolConfiguration();
+    }
+
+    if (con != null) {
+      con.addConnectedListener(connected::set);
+      con.addConnectingListener(connecting::set);
+      con.addFaultListener(exceptionCaught::set);
+    }
+
     zoomLevel.addListener((l, a, b) -> {
-      if (b.doubleValue() > maxZoomLevel) {
-        zoomLevel.set(maxZoomLevel);
-      } else if (b.doubleValue() < minZoomLevel) {
-        zoomLevel.set(minZoomLevel);
+      if (b.doubleValue() > MAX_ZOOM_LEVEL) {
+        zoomLevel.set(MAX_ZOOM_LEVEL);
+      } else if (b.doubleValue() < MIN_ZOOM_LEVEL) {
+        zoomLevel.set(MIN_ZOOM_LEVEL);
       }
     });
-
   }
 
   public void setEventConsumer(BiConsumer<ServerDecoderEvent, ImageRect> c) {
-    eventConsumer = c;
+    this.eventConsumer = c;
   }
 
-  public ProtocolConfiguration getConfiguration() {
-    return con.getConfiguration();
+  public FxProtocolConfiguration getConfiguration() {
+    return fxConfig;
   }
 
   public void connect() {
     con.setRenderProtocol(this);
-    con.addFaultListener(exceptionCaught::set);
 
     if (listeningMode.get()) {
-      con.startListeningMode().whenComplete((c, th) -> {
-        if (th != null) {
-          exceptionCaught(th);
-          disconnect();
-        }
-      });
+      con.startListeningMode()
+          .whenComplete((c, th) -> {
+            if (th != null) {
+              exceptionCaught(th);
+              disconnect();
+            }
+          });
       return;
     }
-    con.connect().whenComplete((c, th) -> {
-      if (th != null) {
-        exceptionCaught(th);
-        disconnect();
-      }
-    });
+    con.connect()
+        .whenComplete((c, th) -> {
+          if (th != null) {
+            exceptionCaught(th);
+            disconnect();
+          }
+        });
   }
 
   public void disconnect() {
-    con.disconnect();
+    if (con != null) {
+      con.disconnect();
+    }
     online.set(false);
   }
 
@@ -130,41 +146,31 @@ public class VncRenderService implements RenderProtocol {
     if (image != null) {
       image.set(rect);
     }
-    
   }
 
   @Override
   public void renderComplete(RenderCallback callback) {
-    Platform.runLater(() -> callback.renderComplete());
+    Platform.runLater(callback::renderComplete);
   }
-  
+
   @Override
   public void eventReceived(ServerDecoderEvent event) {
     logger.debug("event received: {}", event);
-    
+
     if (eventConsumer != null) {
       eventConsumer.accept(event, null);
     }
-    
-    if (event instanceof ConnectInfoEvent) {
-      connectInfo.set((ConnectInfoEvent) event);
-      online.set(true);
-      return;
-    }
-    if (event instanceof BellEvent) {
-      bell.set(!bell.get());
-      return;
-    }
-    if (event instanceof ServerCutTextEvent) {
-      serverCutText.set(((ServerCutTextEvent) event).getText());
-      return;
-    }
-    if (event instanceof ColourMapEvent) {
-      colourMapEvent.set((ColourMapEvent) event);
-      return;
-    }
 
-    logger.warn("not handled event: {}", event);
+    switch (event) {
+      case ConnectInfoEvent info -> {
+        connectInfo.set(info);
+        online.set(true);
+      }
+      case BellEvent ignored -> bell.set(!bell.get());
+      case ServerCutTextEvent(String text) -> serverCutText.set(text);
+      case ColourMapEvent colourMap -> colourMapEvent.set(colourMap);
+      default -> logger.warn("not handled event: {}", event);
+    }
   }
 
   @Override
@@ -190,7 +196,7 @@ public class VncRenderService implements RenderProtocol {
   }
 
   public ReadOnlyObjectProperty<ProtocolState> protocolStateProperty() {
-    return protocolState;
+    return protocolState.getReadOnlyProperty();
   }
 
   public ReadOnlyObjectProperty<InputEventListener> inputEventListenerProperty() {
@@ -213,13 +219,13 @@ public class VncRenderService implements RenderProtocol {
   }
 
   public ReadOnlyBooleanProperty connectingProperty() {
-    return con.connectingProperty();
+    return connecting.getReadOnlyProperty();
   }
 
   public ReadOnlyBooleanProperty connectedProperty() {
-    return con.connectedProperty();
+    return connected.getReadOnlyProperty();
   }
-  
+
   public ReadOnlyBooleanProperty onlineProperty() {
     return online.getReadOnlyProperty();
   }
@@ -236,8 +242,8 @@ public class VncRenderService implements RenderProtocol {
     return zoomLevel;
   }
 
-  public BooleanProperty fullSceenProperty() {
-    return fullSceen;
+  public BooleanProperty fullScreenProperty() {
+    return fullScreen;
   }
 
   public BooleanProperty restartProperty() {
@@ -249,6 +255,6 @@ public class VncRenderService implements RenderProtocol {
   }
 
   public IntegerProperty listeningPortProperty() {
-    return getConfiguration().listeningPortProperty();
+    return fxConfig.listeningPortProperty();
   }
 }

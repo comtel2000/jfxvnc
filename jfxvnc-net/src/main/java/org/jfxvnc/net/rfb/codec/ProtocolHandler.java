@@ -1,61 +1,42 @@
-/*******************************************************************************
- * Copyright (c) 2016 comtel inc.
- *
- * Licensed under the Apache License, version 2.0 (the "License"); you may not use this file except
- * in compliance with the License. You may obtain a copy of the License at:
- *
- * http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software distributed under the License
- * is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express
- * or implied. See the License for the specific language governing permissions and limitations under
- * the License.
- *******************************************************************************/
 package org.jfxvnc.net.rfb.codec;
 
+import io.netty.buffer.ByteBuf;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.ChannelInboundHandlerAdapter;
+import io.netty.channel.ChannelPipeline;
 import java.util.Arrays;
-import java.util.List;
 import java.util.Objects;
-import java.util.concurrent.atomic.AtomicReference;
-
+import java.util.concurrent.TimeUnit;
 import org.jfxvnc.net.rfb.codec.decoder.FrameDecoderHandler;
 import org.jfxvnc.net.rfb.codec.decoder.ServerDecoderEvent;
-import org.jfxvnc.net.rfb.codec.encoder.ClientCutTextEncoder;
-import org.jfxvnc.net.rfb.codec.encoder.KeyButtonEventEncoder;
+import org.jfxvnc.net.rfb.codec.encoder.InputEventEncoder;
 import org.jfxvnc.net.rfb.codec.encoder.PixelFormatEncoder;
-import org.jfxvnc.net.rfb.codec.encoder.PointerEventEncoder;
+import org.jfxvnc.net.rfb.codec.encoder.PointerEvent;
 import org.jfxvnc.net.rfb.codec.encoder.PreferedEncoding;
 import org.jfxvnc.net.rfb.codec.encoder.PreferedEncodingEncoder;
 import org.jfxvnc.net.rfb.codec.handshaker.event.ServerInitEvent;
+import org.jfxvnc.net.rfb.exception.ConnectionException;
 import org.jfxvnc.net.rfb.exception.ProtocolException;
+import org.jfxvnc.net.rfb.exception.VncErrorCode;
+import org.jfxvnc.net.rfb.exception.VncException;
 import org.jfxvnc.net.rfb.render.ConnectInfoEvent;
 import org.jfxvnc.net.rfb.render.ProtocolConfiguration;
+import org.jfxvnc.net.rfb.render.RenderCallback;
 import org.jfxvnc.net.rfb.render.RenderProtocol;
 import org.jfxvnc.net.rfb.render.rect.ImageRect;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import io.netty.buffer.ByteBuf;
-import io.netty.channel.ChannelHandlerContext;
-import io.netty.channel.ChannelPipeline;
-import io.netty.handler.codec.MessageToMessageDecoder;
-import io.netty.handler.ssl.SslContext;
-import io.netty.handler.ssl.SslContextBuilder;
-import io.netty.handler.ssl.util.InsecureTrustManagerFactory;
+public class ProtocolHandler extends ChannelInboundHandlerAdapter {
 
-public class ProtocolHandler extends MessageToMessageDecoder<Object> {
-
-  private static Logger logger = LoggerFactory.getLogger(ProtocolHandler.class);
+  private static final Logger logger = LoggerFactory.getLogger(ProtocolHandler.class);
 
   private final ProtocolConfiguration config;
+  private final RenderProtocol render;
 
   private ServerInitEvent serverInit;
-
-  private RenderProtocol render;
-  
-  private final AtomicReference<ProtocolState> state = new AtomicReference<ProtocolState>(ProtocolState.HANDSHAKE_STARTED);
-
-  private SslContext sslContext;
+  private ProtocolState state = ProtocolState.HANDSHAKE_STARTED;
+  private long lastFbuRequestNanos;
 
   public ProtocolHandler(RenderProtocol render, ProtocolConfiguration config) {
     this.config = Objects.requireNonNull(config, "configuration must not be empty");
@@ -63,54 +44,53 @@ public class ProtocolHandler extends MessageToMessageDecoder<Object> {
   }
 
   @Override
-  public void channelRegistered(ChannelHandlerContext ctx) throws Exception {
-    if (config.sslProperty().get()) {
-      if (sslContext == null) {
-        sslContext = SslContextBuilder.forClient().trustManager(InsecureTrustManagerFactory.INSTANCE).build();
-      }
-      ctx.pipeline().addFirst("ssl-handler", sslContext.newHandler(ctx.channel().alloc()));
+  public void handlerAdded(ChannelHandlerContext ctx) {
+    ChannelPipeline cp = ctx.pipeline();
+    if (cp.get(ProtocolHandshakeHandler.class) == null) {
+      cp.addBefore(ctx.name(), "rfb-handshake-handler", new ProtocolHandshakeHandler(config));
     }
-    super.channelRegistered(ctx);
   }
 
   @Override
   public void channelInactive(ChannelHandlerContext ctx) throws Exception {
     logger.debug("connection closed");
-    if (state.get() == ProtocolState.SECURITY_STARTED) {
-      ProtocolException e = new ProtocolException("connection closed without error message");
-      render.exceptionCaught(e);
+    if (state == ProtocolState.SECURITY_STARTED) {
+      render.exceptionCaught(new ConnectionException(VncErrorCode.CONNECTION_CLOSED));
     }
-    userEventTriggered(ctx, ProtocolState.CLOSED);
+    state = ProtocolState.CLOSED;
+    render.stateChanged(ProtocolState.CLOSED);
+    ctx.fireUserEventTriggered(ProtocolState.CLOSED);
     super.channelInactive(ctx);
   }
 
   @Override
-  protected void decode(final ChannelHandlerContext ctx, Object msg, List<Object> out) throws Exception {
-
-    if (msg instanceof ImageRect) {
-      final ImageRect rect = (ImageRect) msg;
-      render.render(rect);
-      return;
+  public void channelRead(final ChannelHandlerContext ctx, Object msg) throws Exception {
+    switch (msg) {
+      case ImageRect rect -> render.render(rect);
+      case ServerDecoderEvent event -> render.eventReceived(event);
+      case ServerInitEvent init -> handleServerInit(ctx, init);
+      default -> {
+        logger.error("unknown message: {}", msg);
+        ctx.fireChannelRead(msg);
+      }
     }
-    if (msg instanceof ServerDecoderEvent) {
-      final ServerDecoderEvent event = (ServerDecoderEvent) msg;
-      render.eventReceived(event);
-      return;
-    }
+  }
 
-    if (!(msg instanceof ServerInitEvent)) {
-      logger.error("unknown message: {}", msg);
-      ctx.fireChannelRead(msg);
-      return;
-    }
-
-    serverInit = (ServerInitEvent) msg;
+  private void handleServerInit(ChannelHandlerContext ctx, ServerInitEvent init) {
+    this.serverInit = init;
     logger.debug("handshake completed with {}", serverInit);
 
-    FrameDecoderHandler frameHandler = new FrameDecoderHandler(serverInit.getPixelFormat());
+    PixelFormat negotiatedPf =
+        config.getClientPixelFormat() != null
+            ? config.getClientPixelFormat()
+            : serverInit.pixelFormat();
+
+    FrameDecoderHandler frameHandler = new FrameDecoderHandler(negotiatedPf);
     if (!frameHandler.isPixelFormatSupported()) {
-      ProtocolException e = new ProtocolException(String.format("pixelformat: (%s bpp) not supported yet", serverInit.getPixelFormat().getBitPerPixel()));
-      exceptionCaught(ctx, e);
+      exceptionCaught(
+          ctx,
+          new ProtocolException(
+              VncErrorCode.PROTOCOL_UNSUPPORTED_PIXEL_FORMAT, negotiatedPf.bitPerPixel()));
       return;
     }
 
@@ -121,108 +101,138 @@ public class ProtocolHandler extends MessageToMessageDecoder<Object> {
     ctx.write(prefEncodings);
 
     cp.addBefore(ctx.name(), "rfb-pixelformat-encoder", new PixelFormatEncoder());
-    ctx.write(serverInit.getPixelFormat());
+    ctx.write(negotiatedPf);
     ctx.flush();
 
     cp.addBefore(ctx.name(), "rfb-frame-handler", frameHandler);
-    cp.addBefore(ctx.name(), "rfb-keyevent-encoder", new KeyButtonEventEncoder());
-    cp.addBefore(ctx.name(), "rfb-pointerevent-encoder", new PointerEventEncoder());
-    cp.addBefore(ctx.name(), "rfb-cuttext-encoder", new ClientCutTextEncoder());
+    cp.addBefore(ctx.name(), "rfb-input-encoder", InputEventEncoder.INSTANCE);
 
-    render.eventReceived(getConnectInfoEvent(ctx, prefEncodings));
+    render.eventReceived(getConnectInfoEvent(ctx, prefEncodings, negotiatedPf));
 
-    render.registerInputEventListener(event -> ctx.writeAndFlush(event, ctx.voidPromise()));
+    render.registerInputEventListener(event -> {
+      if (!ctx.channel().isActive()) {
+        return;
+      }
+      // Drop redundant hover pointer moves under outbound backpressure
+      if (event instanceof PointerEvent(byte mask, int x, int y)
+          && mask == 0
+          && !ctx.channel().isWritable()) {
+        return;
+      }
+      ctx.writeAndFlush(event, ctx.voidPromise());
+    });
 
     logger.debug("request full framebuffer update");
-    sendFramebufferUpdateRequest(ctx, false, 0, 0, serverInit.getFrameBufferWidth(), serverInit.getFrameBufferHeight());
+    sendFramebufferUpdateRequest(
+        ctx, false, 0, 0, serverInit.frameBufferWidth(), serverInit.frameBufferHeight());
 
-    logger.trace("channel pipeline: {}", cp.toMap().keySet());
+    logger.trace("channel pipeline: {}", cp.names());
   }
 
-  private ConnectInfoEvent getConnectInfoEvent(ChannelHandlerContext ctx, PreferedEncoding enc) {
-    ConnectInfoEvent details = new ConnectInfoEvent();
-    details.setRemoteAddress(ctx.channel().remoteAddress().toString().substring(1));
-    details.setServerName(serverInit.getServerName());
-    details.setFrameWidth(serverInit.getFrameBufferWidth());
-    details.setFrameHeight(serverInit.getFrameBufferHeight());
-    details.setRfbProtocol(config.versionProperty().get());
-    details.setSecurity(config.securityProperty().get());
-    details.setServerPF(serverInit.getPixelFormat());
-    details.setClientPF(config.clientPixelFormatProperty().get());
-    details.setSupportedEncodings(enc.getEncodings());
-    details.setConnectionType(config.sslProperty().get() ? "SSL" : "TCP (standard)");
-    return details;
+  private ConnectInfoEvent getConnectInfoEvent(
+      ChannelHandlerContext ctx, PreferedEncoding enc, PixelFormat negotiatedPf) {
+    String remote =
+        ctx.channel().remoteAddress() != null
+            ? ctx.channel().remoteAddress().toString().substring(1)
+            : "unknown";
+    return new ConnectInfoEvent(
+        remote,
+        serverInit.serverName(),
+        config.getVersion(),
+        serverInit.frameBufferWidth(),
+        serverInit.frameBufferHeight(),
+        enc.encodings(),
+        serverInit.pixelFormat(),
+        negotiatedPf,
+        config.getSecurity(),
+        config.isSsl() ? "SSL" : "TCP (standard)");
   }
 
   public PreferedEncoding getPreferedEncodings(Encoding[] supported) {
-    Encoding[] enc = Arrays.stream(supported).filter(value -> {
-      switch (value) {
-        case COPY_RECT:
-          return config.copyRectEncProperty().get();
-        case HEXTILE:
-          return config.hextileEncProperty().get();
-        case RAW:
-          return config.rawEncProperty().get();
-        case CURSOR:
-          return config.clientCursorProperty().get();
-        case DESKTOP_SIZE:
-          return config.desktopSizeProperty().get();
-        case ZLIB:
-          return config.zlibEncProperty().get();
-        default:
-          return true;
-      }
-    }).toArray(Encoding[]::new);
+    Encoding[] enc =
+        Arrays.stream(supported)
+            .filter(value ->
+                switch (value) {
+                  case COPY_RECT -> config.isCopyRectEnc();
+                  case RRE -> config.isRreEnc();
+                  case HEXTILE -> config.isHextileEnc();
+                  case ZRLE -> config.isZrleEnc();
+                  case RAW -> config.isRawEnc();
+                  case CURSOR -> config.isClientCursor();
+                  case DESKTOP_SIZE -> config.isDesktopSize();
+                  case ZLIB -> config.isZlibEnc();
+                  default -> true;
+                })
+            .toArray(Encoding[]::new);
 
     logger.info("encodings: {}", Arrays.toString(enc));
     return new PreferedEncoding(enc);
   }
 
-  public void sendFramebufferUpdateRequest(ChannelHandlerContext ctx, boolean incremental, int x, int y, int w, int h) {
+  public void sendFramebufferUpdateRequest(
+      ChannelHandlerContext ctx, boolean incremental, int x, int y, int w, int h) {
     ByteBuf buf = ctx.alloc().buffer(10, 10);
     buf.writeByte(ClientEventType.FRAMEBUFFER_UPDATE_REQUEST);
     buf.writeByte(incremental ? 1 : 0);
-
     buf.writeShort(x);
     buf.writeShort(y);
     buf.writeShort(w);
     buf.writeShort(h);
-
     ctx.writeAndFlush(buf, ctx.voidPromise());
-  }
-  
-  @Override
-  public void handlerAdded(ChannelHandlerContext ctx) {
-    ChannelPipeline cp = ctx.pipeline();
-    if (cp.get(ProtocolHandshakeHandler.class) == null) {
-      cp.addBefore(ctx.name(), "rfb-handshake-handler", new ProtocolHandshakeHandler(config));
-    }
   }
 
   @Override
   public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) {
-    logger.error(cause.getMessage(), cause);
-    render.exceptionCaught(cause);
+    VncException vncCause = VncException.from(cause, config.getHost(), config.getPort());
+    logger.error(vncCause.getMessage(), vncCause);
+    render.exceptionCaught(vncCause);
     ctx.close();
   }
 
   @Override
   public void userEventTriggered(ChannelHandlerContext ctx, Object evt) throws Exception {
     logger.trace("user event: {}", evt);
-    if (evt instanceof ProtocolState) {
-      ProtocolState uvent = (ProtocolState) evt;
-      state.set(uvent);
+    if (evt instanceof ProtocolState uvent) {
+      state = uvent;
       if (uvent == ProtocolState.FBU_REQUEST) {
-        render.renderComplete((rect) -> {
-          if (rect != null){
-            sendFramebufferUpdateRequest(ctx, true, rect.getX(), rect.getY(), rect.getWidth(), rect.getHeight());
-          }else{
-            sendFramebufferUpdateRequest(ctx, true, 0, 0, serverInit.getFrameBufferWidth(), serverInit.getFrameBufferHeight());
-          }
-        });
+        render.renderComplete(rect -> scheduleNextFbuRequest(ctx, rect));
       }
-
       render.stateChanged(uvent);
+    }
+    super.userEventTriggered(ctx, evt);
+  }
+
+  private void scheduleNextFbuRequest(ChannelHandlerContext ctx, RenderCallback.Rect rect) {
+    if (!ctx.executor().inEventLoop()) {
+      ctx.executor().execute(() -> scheduleNextFbuRequest(ctx, rect));
+      return;
+    }
+    if (!ctx.channel().isActive() || serverInit == null) {
+      return;
+    }
+    int targetFps = config.getTargetFps();
+    if (targetFps > 0 && lastFbuRequestNanos > 0) {
+      long minIntervalNanos = 1_000_000_000L / targetFps;
+      long remainingNanos = minIntervalNanos - (System.nanoTime() - lastFbuRequestNanos);
+      if (remainingNanos > 500_000L) {
+        ctx.executor()
+            .schedule(() -> sendIncrementalFbu(ctx, rect), remainingNanos, TimeUnit.NANOSECONDS);
+        return;
+      }
+    }
+    sendIncrementalFbu(ctx, rect);
+  }
+
+  private void sendIncrementalFbu(ChannelHandlerContext ctx, RenderCallback.Rect rect) {
+    if (!ctx.channel().isActive() || serverInit == null) {
+      return;
+    }
+    lastFbuRequestNanos = System.nanoTime();
+    if (rect != null) {
+      sendFramebufferUpdateRequest(ctx, true, rect.x(), rect.y(), rect.width(), rect.height());
+    } else {
+      sendFramebufferUpdateRequest(
+          ctx, true, 0, 0, serverInit.frameBufferWidth(), serverInit.frameBufferHeight());
     }
   }
 }

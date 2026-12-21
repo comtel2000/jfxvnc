@@ -2,9 +2,12 @@
 *.versionsBackup
 /.settings/
 /.project
+/.vscode/
 /**/.settings/
 /**/.project
 /**/.classpath
+/**/.vscode/
 /**/target/
 /**/dependency-reduced-pom.xml
 /target/
+.env.local

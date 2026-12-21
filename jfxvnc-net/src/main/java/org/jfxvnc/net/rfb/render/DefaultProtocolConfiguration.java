@@ -1,125 +1,210 @@
-/*******************************************************************************
- * Copyright (c) 2016 comtel inc.
- *
- * Licensed under the Apache License, version 2.0 (the "License"); you may not use this file except
- * in compliance with the License. You may obtain a copy of the License at:
- *
- * http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software distributed under the License
- * is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express
- * or implied. See the License for the specific language governing permissions and limitations under
- * the License.
- *******************************************************************************/
 package org.jfxvnc.net.rfb.render;
 
+import java.util.Objects;
 import org.jfxvnc.net.rfb.codec.PixelFormat;
 import org.jfxvnc.net.rfb.codec.ProtocolVersion;
 import org.jfxvnc.net.rfb.codec.security.SecurityType;
 
-import javafx.beans.property.BooleanProperty;
-import javafx.beans.property.IntegerProperty;
-import javafx.beans.property.ObjectProperty;
-import javafx.beans.property.SimpleBooleanProperty;
-import javafx.beans.property.SimpleIntegerProperty;
-import javafx.beans.property.SimpleObjectProperty;
-import javafx.beans.property.SimpleStringProperty;
-import javafx.beans.property.StringProperty;
-
 public class DefaultProtocolConfiguration implements ProtocolConfiguration {
 
-  private final ObjectProperty<ProtocolVersion> versionProperty = new SimpleObjectProperty<>(ProtocolVersion.RFB_3_8);
-  private final ObjectProperty<PixelFormat> clientPixelFormatProperty = new SimpleObjectProperty<>(PixelFormat.RGB_888);
-  private final ObjectProperty<SecurityType> securityProperty = new SimpleObjectProperty<>(SecurityType.VNC_Auth);
+  private volatile ProtocolVersion version = ProtocolVersion.RFB_3_8;
+  private volatile PixelFormat clientPixelFormat = PixelFormat.RGB_888;
+  private volatile SecurityType security = SecurityType.VNC_Auth;
 
-  private final StringProperty host = new SimpleStringProperty("127.0.0.1");
-  private final IntegerProperty port = new SimpleIntegerProperty(DEFAULT_PORT);
-  private final IntegerProperty listeningPort = new SimpleIntegerProperty(DEFAULT_LISTENING_PORT);
-  private final StringProperty password = new SimpleStringProperty();
-  private final BooleanProperty shared = new SimpleBooleanProperty(true);
-  private final BooleanProperty ssl = new SimpleBooleanProperty(false);
+  private volatile String host = "127.0.0.1";
+  private volatile int port = DEFAULT_PORT;
+  private volatile int listeningPort = DEFAULT_LISTENING_PORT;
+  private volatile String password;
+  private volatile boolean shared = true;
+  private volatile boolean ssl = false;
 
-  private final BooleanProperty rawEnc = new SimpleBooleanProperty(true);
-  private final BooleanProperty copyRectEnc = new SimpleBooleanProperty(true);
-  private final BooleanProperty hextileEnc = new SimpleBooleanProperty(false);
-  private final BooleanProperty zlibEnc = new SimpleBooleanProperty(false);
-  private final BooleanProperty clientCursor = new SimpleBooleanProperty(false);
-  private final BooleanProperty desktopSize = new SimpleBooleanProperty(true);
+  private volatile boolean rawEnc = true;
+  private volatile boolean copyRectEnc = true;
+  private volatile boolean rreEnc = true;
+  private volatile boolean hextileEnc = true;
+  private volatile boolean zrleEnc = true;
+  private volatile boolean zlibEnc = false;
+  private volatile boolean clientCursor = false;
+  private volatile boolean desktopSize = true;
+  private volatile int targetFps = 0;
 
   @Override
-  public StringProperty hostProperty() {
+  public String getHost() {
     return host;
   }
 
   @Override
-  public IntegerProperty portProperty() {
+  public void setHost(String host) {
+    this.host = host;
+  }
+
+  @Override
+  public int getPort() {
     return port;
   }
 
   @Override
-  public IntegerProperty listeningPortProperty() {
+  public void setPort(int port) {
+    this.port = port;
+  }
+
+  @Override
+  public int getListeningPort() {
     return listeningPort;
   }
-  
+
   @Override
-  public StringProperty passwordProperty() {
+  public void setListeningPort(int listeningPort) {
+    this.listeningPort = listeningPort;
+  }
+
+  @Override
+  public String getPassword() {
     return password;
   }
 
   @Override
-  public BooleanProperty sslProperty() {
+  public void setPassword(String password) {
+    this.password = password;
+  }
+
+  @Override
+  public boolean isSsl() {
     return ssl;
   }
 
   @Override
-  public ObjectProperty<SecurityType> securityProperty() {
-    return securityProperty;
+  public void setSsl(boolean ssl) {
+    this.ssl = ssl;
   }
 
   @Override
-  public BooleanProperty sharedProperty() {
+  public SecurityType getSecurity() {
+    return security;
+  }
+
+  @Override
+  public void setSecurity(SecurityType security) {
+    this.security = Objects.requireNonNullElse(security, SecurityType.UNKNOWN);
+  }
+
+  @Override
+  public boolean isShared() {
     return shared;
   }
 
   @Override
-  public ObjectProperty<ProtocolVersion> versionProperty() {
-    return versionProperty;
+  public void setShared(boolean shared) {
+    this.shared = shared;
   }
 
   @Override
-  public ObjectProperty<PixelFormat> clientPixelFormatProperty() {
-    return clientPixelFormatProperty;
+  public ProtocolVersion getVersion() {
+    return version;
   }
 
   @Override
-  public BooleanProperty rawEncProperty() {
+  public void setVersion(ProtocolVersion version) {
+    this.version = Objects.requireNonNull(version, "version must not be null");
+  }
+
+  @Override
+  public PixelFormat getClientPixelFormat() {
+    return clientPixelFormat;
+  }
+
+  @Override
+  public void setClientPixelFormat(PixelFormat pixelFormat) {
+    this.clientPixelFormat = Objects.requireNonNull(pixelFormat, "pixelFormat must not be null");
+  }
+
+  @Override
+  public boolean isRawEnc() {
     return rawEnc;
   }
 
   @Override
-  public BooleanProperty copyRectEncProperty() {
+  public void setRawEnc(boolean rawEnc) {
+    this.rawEnc = rawEnc;
+  }
+
+  @Override
+  public boolean isCopyRectEnc() {
     return copyRectEnc;
   }
 
   @Override
-  public BooleanProperty hextileEncProperty() {
+  public void setCopyRectEnc(boolean copyRectEnc) {
+    this.copyRectEnc = copyRectEnc;
+  }
+
+  @Override
+  public boolean isRreEnc() {
+    return rreEnc;
+  }
+
+  @Override
+  public void setRreEnc(boolean rreEnc) {
+    this.rreEnc = rreEnc;
+  }
+
+  @Override
+  public boolean isHextileEnc() {
     return hextileEnc;
   }
 
   @Override
-  public BooleanProperty clientCursorProperty() {
+  public void setHextileEnc(boolean hextileEnc) {
+    this.hextileEnc = hextileEnc;
+  }
+
+  @Override
+  public boolean isZrleEnc() {
+    return zrleEnc;
+  }
+
+  @Override
+  public void setZrleEnc(boolean zrleEnc) {
+    this.zrleEnc = zrleEnc;
+  }
+
+  @Override
+  public boolean isClientCursor() {
     return clientCursor;
   }
 
   @Override
-  public BooleanProperty desktopSizeProperty() {
+  public void setClientCursor(boolean clientCursor) {
+    this.clientCursor = clientCursor;
+  }
+
+  @Override
+  public boolean isDesktopSize() {
     return desktopSize;
   }
 
   @Override
-  public BooleanProperty zlibEncProperty() {
+  public void setDesktopSize(boolean desktopSize) {
+    this.desktopSize = desktopSize;
+  }
+
+  @Override
+  public boolean isZlibEnc() {
     return zlibEnc;
   }
 
+  @Override
+  public void setZlibEnc(boolean zlibEnc) {
+    this.zlibEnc = zlibEnc;
+  }
 
+  @Override
+  public int getTargetFps() {
+    return targetFps;
+  }
+
+  @Override
+  public void setTargetFps(int targetFps) {
+    this.targetFps = Math.max(0, targetFps);
+  }
 }

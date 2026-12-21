@@ -1,21 +1,4 @@
-/*******************************************************************************
- * Copyright (c) 2016 comtel inc.
- *
- * Licensed under the Apache License, version 2.0 (the "License"); you may not use this file except
- * in compliance with the License. You may obtain a copy of the License at:
- *
- * http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software distributed under the License
- * is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express
- * or implied. See the License for the specific language governing permissions and limitations under
- * the License.
- *******************************************************************************/
 package org.jfxvnc.ui;
-
-import org.jfxvnc.net.rfb.codec.encoder.InputEventListener;
-import org.jfxvnc.net.rfb.codec.encoder.KeyButtonMap;
-import org.jfxvnc.net.rfb.codec.encoder.PointerEvent;
 
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
@@ -26,6 +9,9 @@ import javafx.event.EventHandler;
 import javafx.scene.Node;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
+import org.jfxvnc.net.rfb.codec.encoder.InputEventListener;
+import org.jfxvnc.net.rfb.codec.encoder.KeyButtonMap;
+import org.jfxvnc.net.rfb.codec.encoder.PointerEvent;
 
 public class PointerEventHandler implements KeyButtonMap {
 
@@ -40,18 +26,20 @@ public class PointerEventHandler implements KeyButtonMap {
   private final ReadOnlyIntegerWrapper yPosProperty = new ReadOnlyIntegerWrapper(0);
 
   public PointerEventHandler() {
-    mouseEventHandler = (e) -> {
-      if (enabled.get()) {
-        sendMouseEvents(e);
-        e.consume();
-      }
-    };
-    scrollEventHandler = (e) -> {
-      if (enabled.get()) {
-        sendScrollEvents(e);
-        e.consume();
-      }
-    };
+    mouseEventHandler =
+        e -> {
+          if (enabled.get()) {
+            sendMouseEvents(e);
+            e.consume();
+          }
+        };
+    scrollEventHandler =
+        e -> {
+          if (enabled.get()) {
+            sendScrollEvents(e);
+            e.consume();
+          }
+        };
   }
 
   public void setInputEventListener(InputEventListener listener) {
@@ -74,7 +62,6 @@ public class PointerEventHandler implements KeyButtonMap {
     node.addEventFilter(MouseEvent.MOUSE_MOVED, mouseEventHandler);
     node.addEventFilter(MouseEvent.MOUSE_DRAGGED, mouseEventHandler);
     node.addEventFilter(MouseEvent.MOUSE_RELEASED, mouseEventHandler);
-
   }
 
   public void unregister(Node node) {
@@ -85,7 +72,6 @@ public class PointerEventHandler implements KeyButtonMap {
     node.removeEventFilter(MouseEvent.MOUSE_MOVED, mouseEventHandler);
     node.removeEventFilter(MouseEvent.MOUSE_DRAGGED, mouseEventHandler);
     node.removeEventFilter(MouseEvent.MOUSE_RELEASED, mouseEventHandler);
-
   }
 
   private void sendMouseEvents(MouseEvent event) {
@@ -94,7 +80,8 @@ public class PointerEventHandler implements KeyButtonMap {
     yPosProperty.set((int) Math.floor(event.getY() / zoomLevel));
 
     byte buttonMask = 0;
-    if (event.getEventType() == MouseEvent.MOUSE_PRESSED || event.getEventType() == MouseEvent.MOUSE_DRAGGED) {
+    if (event.getEventType() == MouseEvent.MOUSE_PRESSED
+        || event.getEventType() == MouseEvent.MOUSE_DRAGGED) {
       if (event.isMiddleButtonDown()) {
         buttonMask = 2;
       } else if (event.isSecondaryButtonDown()) {
@@ -103,17 +90,20 @@ public class PointerEventHandler implements KeyButtonMap {
         buttonMask = 1;
       }
       fire(new PointerEvent(buttonMask, xPosProperty.get(), yPosProperty.get()));
-    } else if (event.getEventType() == MouseEvent.MOUSE_RELEASED || event.getEventType() == MouseEvent.MOUSE_MOVED) {
+    } else if (event.getEventType() == MouseEvent.MOUSE_RELEASED
+        || event.getEventType() == MouseEvent.MOUSE_MOVED) {
       buttonMask = 0;
     }
 
     fire(new PointerEvent(buttonMask, xPosProperty.get(), yPosProperty.get()));
-
   }
 
   private void sendScrollEvents(ScrollEvent event) {
     fire(
-        new PointerEvent(event.getDeltaY() > 0 ? (byte) 8 : (byte) 16, (int) Math.floor(event.getX() / zoomLevel), (int) Math.floor(event.getY() / zoomLevel)));
+        new PointerEvent(
+            event.getDeltaY() > 0 ? (byte) 8 : (byte) 16,
+            (int) Math.floor(event.getX() / zoomLevel),
+            (int) Math.floor(event.getY() / zoomLevel)));
   }
 
   private synchronized void fire(PointerEvent msg) {
@@ -129,5 +119,4 @@ public class PointerEventHandler implements KeyButtonMap {
   public ReadOnlyIntegerProperty yPosProperty() {
     return yPosProperty.getReadOnlyProperty();
   }
-
 }

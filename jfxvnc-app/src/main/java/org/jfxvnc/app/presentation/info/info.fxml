@@ -76,53 +76,53 @@
 					</padding>
 					<children>
 
-						<Label text="Desktop name" textFill="#686868"
+						<Label text="Desktop name" textFill="#94A3B8"
 							GridPane.rowIndex="1">
 							<font>
 								<Font size="12.0" />
 							</font>
 						</Label>
-						<Label text="Desktop size" textFill="#686868"
+						<Label text="Desktop size" textFill="#94A3B8"
 							GridPane.rowIndex="2">
 							<font>
 								<Font size="12.0" />
 							</font>
 						</Label>
-						<Label text="VNC server host" textFill="#686868"
+						<Label text="VNC server host" textFill="#94A3B8"
 							GridPane.rowIndex="3">
 							<font>
 								<Font size="12.0" />
 							</font>
 						</Label>
-						<Label text="Pixelformat" textFill="#686868"
+						<Label text="Pixelformat" textFill="#94A3B8"
 							GridPane.rowIndex="4">
 							<font>
 								<Font size="12.0" />
 							</font>
 						</Label>
-						<Label text="Pixelformat (server)" textFill="#686868"
+						<Label text="Pixelformat (server)" textFill="#94A3B8"
 							GridPane.rowIndex="5">
 							<font>
 								<Font size="12.0" />
 							</font>
 						</Label>
-						<Label text="Encoding" textFill="#686868" GridPane.rowIndex="6">
+						<Label text="Encoding" textFill="#94A3B8" GridPane.rowIndex="6">
 							<font>
 								<Font size="12.0" />
 							</font>
 						</Label>
-						<Label text="RFB protocol version" textFill="#686868"
+						<Label text="RFB protocol version" textFill="#94A3B8"
 							GridPane.rowIndex="7">
 							<font>
 								<Font size="12.0" />
 							</font>
 						</Label>
-						<Label text="Security" textFill="#686868" GridPane.rowIndex="8">
+						<Label text="Security" textFill="#94A3B8" GridPane.rowIndex="8">
 							<font>
 								<Font size="12.0" />
 							</font>
 						</Label>
-						<Label text="Connection type" textFill="#686868"
+						<Label text="Connection type" textFill="#94A3B8"
 							GridPane.rowIndex="9">
 							<font>
 								<Font size="12.0" />
@@ -130,7 +130,7 @@
 						</Label>
 
 						<Label fx:id="infoName" maxWidth="1.7976931348623157E308"
-							minWidth="50.0" prefWidth="150.0" text="-" textFill="#4d4d4d"
+							minWidth="50.0" prefWidth="150.0" text="-" textFill="#F1F5F9"
 							wrapText="true" GridPane.columnIndex="2" GridPane.hgrow="ALWAYS"
 							GridPane.rowIndex="1">
 							<font>
@@ -138,7 +138,7 @@
 							</font>
 						</Label>
 						<Label fx:id="infoSize" maxWidth="1.7976931348623157E308"
-							minWidth="50.0" prefWidth="150.0" text="-" textFill="#4d4d4d"
+							minWidth="50.0" prefWidth="150.0" text="-" textFill="#F1F5F9"
 							GridPane.columnIndex="2" GridPane.hgrow="ALWAYS"
 							GridPane.rowIndex="2">
 							<font>
@@ -146,7 +146,7 @@
 							</font>
 						</Label>
 						<Label fx:id="infoHost" maxWidth="1.7976931348623157E308"
-							minWidth="50.0" prefWidth="150.0" text="-" textFill="#4d4d4d"
+							minWidth="50.0" prefWidth="150.0" text="-" textFill="#F1F5F9"
 							wrapText="true" GridPane.columnIndex="2" GridPane.hgrow="ALWAYS"
 							GridPane.rowIndex="3">
 							<font>
@@ -154,7 +154,7 @@
 							</font>
 						</Label>
 						<Label fx:id="infoPixelformat" maxWidth="1.7976931348623157E308"
-							minWidth="50.0" prefWidth="150.0" text="-" textFill="#4d4d4d"
+							minWidth="50.0" prefWidth="150.0" text="-" textFill="#F1F5F9"
 							wrapText="true" GridPane.columnIndex="2" GridPane.hgrow="ALWAYS"
 							GridPane.rowIndex="4">
 							<font>
@@ -162,7 +162,7 @@
 							</font>
 						</Label>
 						<Label fx:id="infoPixelformatDef" maxWidth="1.7976931348623157E308"
-							minWidth="50.0" prefWidth="150.0" text="-" textFill="#4d4d4d"
+							minWidth="50.0" prefWidth="150.0" text="-" textFill="#F1F5F9"
 							wrapText="true" GridPane.columnIndex="2" GridPane.hgrow="ALWAYS"
 							GridPane.rowIndex="5">
 							<font>
@@ -170,7 +170,7 @@
 							</font>
 						</Label>
 						<Label fx:id="infoEncoding" maxWidth="1.7976931348623157E308"
-							minWidth="50.0" prefWidth="150.0" text="-" textFill="#4d4d4d"
+							minWidth="50.0" prefWidth="150.0" text="-" textFill="#F1F5F9"
 							wrapText="true" GridPane.columnIndex="2" GridPane.hgrow="ALWAYS"
 							GridPane.rowIndex="6">
 							<font>
@@ -178,7 +178,7 @@
 							</font>
 						</Label>
 						<Label fx:id="infoProtocol" maxWidth="1.7976931348623157E308"
-							minWidth="50.0" prefWidth="150.0" text="-" textFill="#4d4d4d"
+							minWidth="50.0" prefWidth="150.0" text="-" textFill="#F1F5F9"
 							wrapText="true" GridPane.columnIndex="2" GridPane.hgrow="ALWAYS"
 							GridPane.rowIndex="7">
 							<font>
@@ -186,7 +186,7 @@
 							</font>
 						</Label>
 						<Label fx:id="infoSecurity" maxWidth="1.7976931348623157E308"
-							minWidth="50.0" prefWidth="150.0" text="-" textFill="#4d4d4d"
+							minWidth="50.0" prefWidth="150.0" text="-" textFill="#F1F5F9"
 							wrapText="true" GridPane.columnIndex="2" GridPane.hgrow="ALWAYS"
 							GridPane.rowIndex="8">
 							<font>
@@ -194,7 +194,7 @@
 							</font>
 						</Label>
 						<Label fx:id="infoConnectType" maxWidth="1.7976931348623157E308"
-							minWidth="50.0" prefWidth="150.0" text="-" textFill="#4d4d4d"
+							minWidth="50.0" prefWidth="150.0" text="-" textFill="#F1F5F9"
 							wrapText="true" GridPane.columnIndex="2" GridPane.hgrow="ALWAYS"
 							GridPane.rowIndex="9">
 							<font>
@@ -209,42 +209,42 @@
 							</font>
 						</Label>
 
-						<Label text="Raw Rects" textFill="#686868"
+						<Label text="Raw Rects" textFill="#94A3B8"
 							GridPane.rowIndex="12">
 							<font>
 								<Font size="12.0" />
 							</font>
 						</Label>
-						<Label text="Copy Rects" textFill="#686868"
+						<Label text="Copy Rects" textFill="#94A3B8"
 							GridPane.rowIndex="13">
 							<font>
 								<Font size="12.0" />
 							</font>
 						</Label>
-						<Label text="Hextile Rects" textFill="#686868"
+						<Label text="Hextile Rects" textFill="#94A3B8"
 							GridPane.rowIndex="14">
 							<font>
 								<Font size="12.0" />
 							</font>
 						</Label>
-						<Label text="Zlib Rects" textFill="#686868"
+						<Label text="Zlib Rects" textFill="#94A3B8"
 							GridPane.rowIndex="15">
 							<font>
 								<Font size="12.0" />
 							</font>
 						</Label>
-						<Label text="Cursor" textFill="#686868" GridPane.rowIndex="16">
+						<Label text="Cursor" textFill="#94A3B8" GridPane.rowIndex="16">
 							<font>
 								<Font size="12.0" />
 							</font>
 						</Label>
-						<Label text="Desktop Resize" textFill="#686868"
+						<Label text="Desktop Resize" textFill="#94A3B8"
 							GridPane.rowIndex="17">
 							<font>
 								<Font size="12.0" />
 							</font>
 						</Label>
-						<Label text="Total Rects" textFill="#686868"
+						<Label text="Total Rects" textFill="#94A3B8"
 							GridPane.rowIndex="18">
 							<font>
 								<Font size="12.0" />
@@ -253,7 +253,7 @@
 
 
 						<Label fx:id="rawrect" maxWidth="1.7976931348623157E308"
-							minWidth="50.0" prefWidth="150.0" text="-" textFill="#4d4d4d"
+							minWidth="50.0" prefWidth="150.0" text="-" textFill="#F1F5F9"
 							GridPane.columnIndex="2" GridPane.hgrow="ALWAYS"
 							GridPane.rowIndex="12">
 							<font>
@@ -261,7 +261,7 @@
 							</font>
 						</Label>
 						<Label fx:id="copyrect" maxWidth="1.7976931348623157E308"
-							minWidth="50.0" prefWidth="150.0" text="-" textFill="#4d4d4d"
+							minWidth="50.0" prefWidth="150.0" text="-" textFill="#F1F5F9"
 							wrapText="true" GridPane.columnIndex="2" GridPane.hgrow="ALWAYS"
 							GridPane.rowIndex="13">
 							<font>
@@ -269,7 +269,7 @@
 							</font>
 						</Label>
 						<Label fx:id="hextilerect" maxWidth="1.7976931348623157E308"
-							minWidth="50.0" prefWidth="150.0" text="-" textFill="#4d4d4d"
+							minWidth="50.0" prefWidth="150.0" text="-" textFill="#F1F5F9"
 							wrapText="true" GridPane.columnIndex="2" GridPane.hgrow="ALWAYS"
 							GridPane.rowIndex="14">
 							<font>
@@ -277,7 +277,7 @@
 							</font>
 						</Label>
 						<Label fx:id="zlibrect" maxWidth="1.7976931348623157E308"
-							minWidth="50.0" prefWidth="150.0" text="-" textFill="#4d4d4d"
+							minWidth="50.0" prefWidth="150.0" text="-" textFill="#F1F5F9"
 							wrapText="true" GridPane.columnIndex="2" GridPane.hgrow="ALWAYS"
 							GridPane.rowIndex="15">
 							<font>
@@ -285,7 +285,7 @@
 							</font>
 						</Label>
 						<Label fx:id="cursor" maxWidth="1.7976931348623157E308"
-							minWidth="50.0" prefWidth="150.0" text="-" textFill="#4d4d4d"
+							minWidth="50.0" prefWidth="150.0" text="-" textFill="#F1F5F9"
 							wrapText="true" GridPane.columnIndex="2" GridPane.hgrow="ALWAYS"
 							GridPane.rowIndex="16">
 							<font>
@@ -293,7 +293,7 @@
 							</font>
 						</Label>
 						<Label fx:id="desktop" maxWidth="1.7976931348623157E308"
-							minWidth="50.0" prefWidth="150.0" text="-" textFill="#4d4d4d"
+							minWidth="50.0" prefWidth="150.0" text="-" textFill="#F1F5F9"
 							wrapText="true" GridPane.columnIndex="2" GridPane.hgrow="ALWAYS"
 							GridPane.rowIndex="17">
 							<font>
@@ -301,7 +301,7 @@
 							</font>
 						</Label>
 						<Label fx:id="total" maxWidth="1.7976931348623157E308"
-							minWidth="50.0" prefWidth="150.0" text="-" textFill="#4d4d4d"
+							minWidth="50.0" prefWidth="150.0" text="-" textFill="#F1F5F9"
 							wrapText="true" GridPane.columnIndex="2" GridPane.hgrow="ALWAYS"
 							GridPane.rowIndex="18">
 							<font>

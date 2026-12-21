@@ -1,4 +1,13 @@
+.text-area,
+.text-area .scroll-pane,
+.text-area .scroll-pane .viewport,
+.text-area .scroll-pane .content {
+  -fx-background-color: #0F172A;
+  -fx-text-fill: #E2E8F0;
+}
 
-.text-area:readonly .scroll-pane .viewport .content {
-	-fx-background-color: #efefef;
+.text-area {
+  -fx-border-color: #334155;
+  -fx-border-radius: 5;
+  -fx-background-radius: 5;
 }

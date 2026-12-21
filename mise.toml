@@ -1,0 +1,57 @@
+[tools]
+java = "temurin-21"
+maven = "3.9"
+
+[env]
+_.file = ".env.local"
+
+[tasks.build]
+description = "Build and install all modules and shaded OpenJFX viewer JAR"
+run = "mvn install -DskipTests"
+
+[tasks.test]
+description = "Run JUnit 5 unit and loopback simulation tests"
+run = "mvn test"
+
+[tasks.verify]
+description = "Clean, test, and package all modules"
+run = "mvn clean test package"
+
+[tasks.run]
+description = "Build and launch the standalone OpenJFX VNC viewer"
+depends = ["build"]
+run = "java -jar jfxvnc-app/target/jfxvnc-app-2.0.0-SNAPSHOT-shaded.jar"
+
+[tasks.run-swing]
+description = "Build and launch the rich dark-themed Java Swing VNC client"
+depends = ["build"]
+run = 'mvn -pl jfxvnc-sample exec:exec "-Dexec.executable=java" "-Dexec.args=-cp %classpath org.jfxvnc.sample.SwingVncApp"'
+
+[tasks.run-sample]
+description = "Build and run the headless sample VNC client"
+depends = ["build"]
+run = 'mvn -pl jfxvnc-sample exec:exec "-Dexec.executable=java" "-Dexec.args=-cp %classpath org.jfxvnc.sample.SampleVncClient"'
+
+[tasks.sim]
+description = "Start a local RFB 3.8 mock VNC server for interactive simulation (uses VNC_PORT / VNC_PASSWORD)"
+run = 'mvn -pl jfxvnc-net test-compile exec:exec "-Dexec.classpathScope=test" "-Dexec.executable=java" "-Dexec.args=-cp %classpath org.jfxvnc.net.rfb.MockVncServer"'
+
+[tasks.sim-test]
+description = "Run automated end-to-end RFB 3.8 loopback simulation test"
+run = 'mvn -pl jfxvnc-net test "-Dtest=VncLoopbackSimulationTest"'
+
+[tasks.bench]
+description = "Run JMH codec and pipeline benchmarks comparing 1.x vs 2.x"
+run = 'mvn -pl jfxvnc-net test-compile exec:exec "-Dexec.classpathScope=test" "-Dexec.executable=java" "-Dexec.args=-cp %classpath org.openjdk.jmh.Main -prof gc RfbCodecBenchmark"'
+
+[tasks.format]
+description = "Format all Java sources with Spotless (Google Java Format)"
+run = "mvn spotless:apply"
+
+[tasks.format-check]
+description = "Check Java formatting with Spotless"
+run = "mvn spotless:check"
+
+[tasks.clean]
+description = "Clean Maven build output"
+run = "mvn clean"

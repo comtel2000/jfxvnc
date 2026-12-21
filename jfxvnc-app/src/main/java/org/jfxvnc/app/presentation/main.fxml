@@ -29,8 +29,8 @@
                   <Pane prefHeight="25.0" prefWidth="25.0" />
                </graphic>
             </ToggleButton>
-            <Button fx:id="connectBtn" mnemonicParsing="false" onAction="#connect" prefWidth="80.0" text="Connect" />
-            <Button fx:id="disconnectBtn" mnemonicParsing="false" onAction="#disconnect" prefWidth="80.0" text="Disconnect" />
+            <Button fx:id="connectBtn" mnemonicParsing="false" onAction="#connect" prefWidth="90.0" styleClass="primary-btn" text="Connect" />
+            <Button fx:id="disconnectBtn" mnemonicParsing="false" onAction="#disconnect" prefWidth="96.0" styleClass="danger-btn" text="Disconnect" />
             <ToggleButton id="menu-settings" fx:id="gearBtn" mnemonicParsing="false">
                <graphic>
                   <Pane prefHeight="20.0" prefWidth="20.0" />
