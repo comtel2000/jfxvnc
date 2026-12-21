@@ -10,7 +10,7 @@ JFX VNC 2.0 is a lightweight, high-performance Java 21 VNC/RFB remote desktop cl
 ### Architecture & Platform
 - **Java 21 baseline & modern language features** — Upgraded from Java 8 to Java 21 (`--release 21`), refactoring immutable protocol values, events, and rects into Java `record`s and `sealed interface` hierarchies (`ImageRect`, `HandshakeEvent`, `InputEvent`) with exhaustive pattern-matching `switch` expressions.
 - **Zero UI dependencies in `jfxvnc-net`** — Removed all JavaFX (`javafx.beans.*`) and `javax.*` dependencies from the core protocol module (`jfxvnc-net` now depends strictly on `netty-handler` and `slf4j-api`).
-- **Minimal external dependencies** — Removed `afterburner.fx`, `javassist`, and `logback-classic`; upgraded Netty to `4.1.137.Final`, OpenJFX to `23.0.2`, SLF4J to `2.0.17`, and JUnit to `5.12.2`.
+- **Minimal external dependencies** — Removed `afterburner.fx`, `javassist`, and `logback-classic`; upgraded Netty to `4.1.142.Final`, OpenJFX to `23.0.2`, SLF4J to `2.0.20`, and JUnit to `5.14.5`.
 - **New `jfxvnc-swing` & `jfxvnc-sample` modules** — Added a pure Java Swing viewer (`VncPanel`, `VncFramebuffer` with coalesced dirty-region rendering and `VolatileImage` caching, `SwingKeyButtonEventHandler`, `SwingCutTextEventHandler`) and a sample module with a modern dark-themed Swing VNC client (`SwingVncApp`) and headless demo client (`SampleVncClient`).
 - **Modern dark theme for `jfxvnc-app`** — Updated the standalone OpenJFX desktop viewer to a dark layout theme with lightweight constructor-injected FXML views.
 

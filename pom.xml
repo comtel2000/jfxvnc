@@ -42,24 +42,24 @@
 		<java.version>21</java.version>
 		<maven.compiler.release>${java.version}</maven.compiler.release>
 
-		<netty.version>4.1.137.Final</netty.version>
+		<netty.version>4.1.142.Final</netty.version>
 		<javafx.version>23.0.2</javafx.version>
-		<slf4j.version>2.0.17</slf4j.version>
-		<junit.version>5.12.2</junit.version>
+		<slf4j.version>2.0.20</slf4j.version>
+		<junit.version>5.14.5</junit.version>
 		<jmh.version>1.37</jmh.version>
 
-		<maven-compiler-plugin.version>3.14.0</maven-compiler-plugin.version>
-		<maven-surefire-plugin.version>3.5.3</maven-surefire-plugin.version>
-		<maven-jar-plugin.version>3.4.2</maven-jar-plugin.version>
-		<maven-resources-plugin.version>3.3.1</maven-resources-plugin.version>
-		<maven-source-plugin.version>3.3.1</maven-source-plugin.version>
-		<maven-javadoc-plugin.version>3.11.2</maven-javadoc-plugin.version>
-		<maven-gpg-plugin.version>3.2.7</maven-gpg-plugin.version>
-		<maven-shade-plugin.version>3.6.0</maven-shade-plugin.version>
+		<maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
+		<maven-surefire-plugin.version>3.7.0</maven-surefire-plugin.version>
+		<maven-jar-plugin.version>3.5.1</maven-jar-plugin.version>
+		<maven-resources-plugin.version>3.5.0</maven-resources-plugin.version>
+		<maven-source-plugin.version>3.4.0</maven-source-plugin.version>
+		<maven-javadoc-plugin.version>3.12.0</maven-javadoc-plugin.version>
+		<maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
+		<maven-shade-plugin.version>3.6.2</maven-shade-plugin.version>
 		<javafx-maven-plugin.version>0.0.8</javafx-maven-plugin.version>
-		<jacoco-maven-plugin.version>0.8.13</jacoco-maven-plugin.version>
+		<jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
 		<spotless-maven-plugin.version>3.12.0</spotless-maven-plugin.version>
-		<exec-maven-plugin.version>3.5.0</exec-maven-plugin.version>
+		<exec-maven-plugin.version>3.8.0</exec-maven-plugin.version>
 		<central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
 	</properties>
 
