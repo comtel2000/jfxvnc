@@ -11,6 +11,7 @@ import org.jfxvnc.net.rfb.codec.ServerEvent;
 import org.jfxvnc.net.rfb.codec.decoder.rect.CopyRectDecoder;
 import org.jfxvnc.net.rfb.codec.decoder.rect.CursorRectDecoder;
 import org.jfxvnc.net.rfb.codec.decoder.rect.DesktopSizeRectDecoder;
+import org.jfxvnc.net.rfb.codec.decoder.rect.ExtendedDesktopSizeRectDecoder;
 import org.jfxvnc.net.rfb.codec.decoder.rect.FrameRect;
 import org.jfxvnc.net.rfb.codec.decoder.rect.FrameRectDecoder;
 import org.jfxvnc.net.rfb.codec.decoder.rect.HextileDecoder;
@@ -60,13 +61,22 @@ class FramebufferUpdateRectDecoder implements FrameDecoder {
     frameRectDecoder.put(Encoding.RAW, new RawRectDecoder(pixelFormat));
     frameRectDecoder.put(Encoding.CURSOR, new CursorRectDecoder(pixelFormat));
     frameRectDecoder.put(Encoding.DESKTOP_SIZE, new DesktopSizeRectDecoder(pixelFormat));
+    frameRectDecoder.put(Encoding.EXTENDED_DESKTOP_SIZE, new ExtendedDesktopSizeRectDecoder());
     frameRectDecoder.put(Encoding.UNKNOWN, new UnknownRectDecoder(pixelFormat));
   }
 
   public Encoding[] getSupportedEncodings() {
     return new Encoding[] {
-      Encoding.ZRLE, Encoding.HEXTILE, Encoding.COPY_RECT, Encoding.RRE,
-      Encoding.ZLIB, Encoding.RAW, Encoding.CURSOR, Encoding.DESKTOP_SIZE
+      Encoding.ZRLE,
+      Encoding.HEXTILE,
+      Encoding.COPY_RECT,
+      Encoding.RRE,
+      Encoding.ZLIB,
+      Encoding.RAW,
+      Encoding.CURSOR,
+      Encoding.DESKTOP_SIZE,
+      Encoding.EXTENDED_DESKTOP_SIZE,
+      Encoding.EXTENDED_CLIPBOARD
     };
   }
 

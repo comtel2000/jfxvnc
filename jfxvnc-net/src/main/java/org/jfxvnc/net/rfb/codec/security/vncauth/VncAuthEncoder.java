@@ -23,19 +23,21 @@ public class VncAuthEncoder extends MessageToByteEncoder<VncAuthSecurityMessage>
   @Override
   protected void encode(ChannelHandlerContext ctx, VncAuthSecurityMessage msg, ByteBuf out)
       throws Exception {
-    byte[] enc = encryptPassword(msg);
-    logger.debug("VNC Auth encrypted: {}", enc);
+    byte[] enc = encryptVncPassword(msg.getChallenge(), msg.getPassword());
+    logger.debug("VNC Auth encrypted ({} bytes)", enc.length);
     out.writeBytes(enc);
   }
 
-  private byte[] encryptPassword(VncAuthSecurityMessage msg) throws AuthenticationException {
-    if (msg.getChallenge().length != 16) {
+  public static byte[] encryptVncPassword(byte[] challenge, String password)
+      throws AuthenticationException {
+    if (challenge == null || challenge.length != 16) {
       throw new AuthenticationException(
-          VncErrorCode.AUTH_INVALID_CHALLENGE, msg.getChallenge().length);
+          VncErrorCode.AUTH_INVALID_CHALLENGE, challenge != null ? challenge.length : 0);
     }
     try {
       byte[] keyBytes = new byte[DESKeySpec.DES_KEY_LEN];
-      byte[] pwdBytes = String.valueOf(msg.getPassword()).getBytes(StandardCharsets.US_ASCII);
+      byte[] pwdBytes =
+          String.valueOf(password != null ? password : "").getBytes(StandardCharsets.US_ASCII);
 
       for (int i = 0; i < keyBytes.length; i++) {
         keyBytes[i] = i < pwdBytes.length ? reverseBitsByte(pwdBytes[i]) : 0;
@@ -47,14 +49,14 @@ public class VncAuthEncoder extends MessageToByteEncoder<VncAuthSecurityMessage>
       Cipher cipher = Cipher.getInstance("DES/ECB/NoPadding");
       cipher.init(Cipher.ENCRYPT_MODE, secretKey);
 
-      return cipher.doFinal(msg.getChallenge());
+      return cipher.doFinal(challenge);
 
     } catch (Exception e) {
       throw new AuthenticationException(VncErrorCode.AUTH_ENCRYPTION_FAILED, e);
     }
   }
 
-  private byte reverseBitsByte(byte b) {
+  private static byte reverseBitsByte(byte b) {
     byte f = 0;
     for (int position = 7; position >= 0; position--) {
       f += ((b & 1) << position);

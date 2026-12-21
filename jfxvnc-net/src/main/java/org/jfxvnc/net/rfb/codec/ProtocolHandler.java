@@ -9,6 +9,9 @@ import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import org.jfxvnc.net.rfb.codec.decoder.FrameDecoderHandler;
 import org.jfxvnc.net.rfb.codec.decoder.ServerDecoderEvent;
+import org.jfxvnc.net.rfb.codec.encoder.ClientCutText;
+import org.jfxvnc.net.rfb.codec.encoder.ExtendedClientCutText;
+import org.jfxvnc.net.rfb.codec.encoder.InputEvent;
 import org.jfxvnc.net.rfb.codec.encoder.InputEventEncoder;
 import org.jfxvnc.net.rfb.codec.encoder.PixelFormatEncoder;
 import org.jfxvnc.net.rfb.codec.encoder.PointerEvent;
@@ -23,6 +26,7 @@ import org.jfxvnc.net.rfb.render.ConnectInfoEvent;
 import org.jfxvnc.net.rfb.render.ProtocolConfiguration;
 import org.jfxvnc.net.rfb.render.RenderCallback;
 import org.jfxvnc.net.rfb.render.RenderProtocol;
+import org.jfxvnc.net.rfb.render.rect.DesktopSizeRect;
 import org.jfxvnc.net.rfb.render.rect.ImageRect;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,6 +39,9 @@ public class ProtocolHandler extends ChannelInboundHandlerAdapter {
   private final RenderProtocol render;
 
   private ServerInitEvent serverInit;
+  private int fbWidth;
+  private int fbHeight;
+  private volatile boolean extendedClipboardEnabled;
   private ProtocolState state = ProtocolState.HANDSHAKE_STARTED;
   private long lastFbuRequestNanos;
 
@@ -66,6 +73,11 @@ public class ProtocolHandler extends ChannelInboundHandlerAdapter {
   @Override
   public void channelRead(final ChannelHandlerContext ctx, Object msg) throws Exception {
     switch (msg) {
+      case DesktopSizeRect dsr -> {
+        this.fbWidth = dsr.width();
+        this.fbHeight = dsr.height();
+        render.render(dsr);
+      }
       case ImageRect rect -> render.render(rect);
       case ServerDecoderEvent event -> render.eventReceived(event);
       case ServerInitEvent init -> handleServerInit(ctx, init);
@@ -78,6 +90,8 @@ public class ProtocolHandler extends ChannelInboundHandlerAdapter {
 
   private void handleServerInit(ChannelHandlerContext ctx, ServerInitEvent init) {
     this.serverInit = init;
+    this.fbWidth = init.frameBufferWidth();
+    this.fbHeight = init.frameBufferHeight();
     logger.debug("handshake completed with {}", serverInit);
 
     PixelFormat negotiatedPf =
@@ -119,7 +133,11 @@ public class ProtocolHandler extends ChannelInboundHandlerAdapter {
           && !ctx.channel().isWritable()) {
         return;
       }
-      ctx.writeAndFlush(event, ctx.voidPromise());
+      InputEvent outbound =
+          (extendedClipboardEnabled && event instanceof ClientCutText(String text))
+              ? new ExtendedClientCutText(text)
+              : event;
+      ctx.writeAndFlush(outbound, ctx.voidPromise());
     });
 
     logger.debug("request full framebuffer update");
@@ -160,6 +178,8 @@ public class ProtocolHandler extends ChannelInboundHandlerAdapter {
                   case RAW -> config.isRawEnc();
                   case CURSOR -> config.isClientCursor();
                   case DESKTOP_SIZE -> config.isDesktopSize();
+                  case EXTENDED_DESKTOP_SIZE -> config.isExtendedDesktopSize();
+                  case EXTENDED_CLIPBOARD -> config.isExtendedClipboard();
                   case ZLIB -> config.isZlibEnc();
                   default -> true;
                 })
@@ -192,7 +212,9 @@ public class ProtocolHandler extends ChannelInboundHandlerAdapter {
   @Override
   public void userEventTriggered(ChannelHandlerContext ctx, Object evt) throws Exception {
     logger.trace("user event: {}", evt);
-    if (evt instanceof ProtocolState uvent) {
+    if (evt == ExtendedClipboard.CAPS_NEGOTIATED) {
+      this.extendedClipboardEnabled = true;
+    } else if (evt instanceof ProtocolState uvent) {
       state = uvent;
       if (uvent == ProtocolState.FBU_REQUEST) {
         render.renderComplete(rect -> scheduleNextFbuRequest(ctx, rect));
@@ -231,8 +253,7 @@ public class ProtocolHandler extends ChannelInboundHandlerAdapter {
     if (rect != null) {
       sendFramebufferUpdateRequest(ctx, true, rect.x(), rect.y(), rect.width(), rect.height());
     } else {
-      sendFramebufferUpdateRequest(
-          ctx, true, 0, 0, serverInit.frameBufferWidth(), serverInit.frameBufferHeight());
+      sendFramebufferUpdateRequest(ctx, true, 0, 0, fbWidth, fbHeight);
     }
   }
 }

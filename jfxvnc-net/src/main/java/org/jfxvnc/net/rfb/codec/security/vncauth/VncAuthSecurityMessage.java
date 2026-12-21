@@ -20,7 +20,7 @@ public class VncAuthSecurityMessage implements RfbSecurityMessage {
   }
 
   public String getPassword() {
-    return config.getPassword();
+    return config != null ? config.resolvePassword() : "";
   }
 
   @Override

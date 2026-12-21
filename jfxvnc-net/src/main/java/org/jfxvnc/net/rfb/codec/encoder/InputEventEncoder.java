@@ -6,6 +6,7 @@ import io.netty.channel.ChannelHandlerContext;
 import io.netty.handler.codec.MessageToByteEncoder;
 import java.nio.charset.StandardCharsets;
 import org.jfxvnc.net.rfb.codec.ClientEventType;
+import org.jfxvnc.net.rfb.codec.ExtendedClipboard;
 
 /**
  * Unified {@link ChannelHandler.Sharable} encoder for all sealed {@link InputEvent} types,
@@ -37,6 +38,21 @@ public final class InputEventEncoder extends MessageToByteEncoder<InputEvent> {
         out.writeZero(3);
         out.writeInt(bytes.length);
         out.writeBytes(bytes);
+      }
+      case ExtendedClientCutText(String text) -> ExtendedClipboard.writeProvideText(out, text);
+      case SetDesktopSizeEvent(int width, int height, int screenId, int flags) -> {
+        out.writeByte(ClientEventType.PO_SET_DESKTOP_SIZE);
+        out.writeZero(1);
+        out.writeShort(width);
+        out.writeShort(height);
+        out.writeByte(1);
+        out.writeZero(1);
+        out.writeInt(screenId);
+        out.writeShort(0);
+        out.writeShort(0);
+        out.writeShort(width);
+        out.writeShort(height);
+        out.writeInt(flags);
       }
     }
   }

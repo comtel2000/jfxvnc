@@ -1,5 +1,6 @@
 package org.jfxvnc.ui.service;
 
+import java.util.function.Supplier;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
@@ -26,7 +27,10 @@ public class FxProtocolConfiguration implements ProtocolConfiguration {
   private final StringProperty host = new SimpleStringProperty("127.0.0.1");
   private final IntegerProperty port = new SimpleIntegerProperty(DEFAULT_PORT);
   private final IntegerProperty listeningPort = new SimpleIntegerProperty(DEFAULT_LISTENING_PORT);
+  private final StringProperty username = new SimpleStringProperty();
   private final StringProperty password = new SimpleStringProperty();
+  private volatile Supplier<String> usernameSupplier;
+  private volatile Supplier<String> passwordSupplier;
   private final BooleanProperty shared = new SimpleBooleanProperty(true);
   private final BooleanProperty ssl = new SimpleBooleanProperty(false);
 
@@ -38,6 +42,8 @@ public class FxProtocolConfiguration implements ProtocolConfiguration {
   private final BooleanProperty zlibEnc = new SimpleBooleanProperty(false);
   private final BooleanProperty clientCursor = new SimpleBooleanProperty(false);
   private final BooleanProperty desktopSize = new SimpleBooleanProperty(true);
+  private final BooleanProperty extendedDesktopSize = new SimpleBooleanProperty(true);
+  private final BooleanProperty extendedClipboard = new SimpleBooleanProperty(true);
   private final IntegerProperty targetFps = new SimpleIntegerProperty(0);
 
   public StringProperty hostProperty() {
@@ -50,6 +56,10 @@ public class FxProtocolConfiguration implements ProtocolConfiguration {
 
   public IntegerProperty listeningPortProperty() {
     return listeningPort;
+  }
+
+  public StringProperty usernameProperty() {
+    return username;
   }
 
   public StringProperty passwordProperty() {
@@ -153,6 +163,36 @@ public class FxProtocolConfiguration implements ProtocolConfiguration {
   }
 
   @Override
+  public String getUsername() {
+    return username.get();
+  }
+
+  @Override
+  public void setUsername(String value) {
+    username.set(value);
+  }
+
+  @Override
+  public Supplier<String> getPasswordSupplier() {
+    return passwordSupplier;
+  }
+
+  @Override
+  public void setPasswordSupplier(Supplier<String> supplier) {
+    this.passwordSupplier = supplier;
+  }
+
+  @Override
+  public Supplier<String> getUsernameSupplier() {
+    return usernameSupplier;
+  }
+
+  @Override
+  public void setUsernameSupplier(Supplier<String> supplier) {
+    this.usernameSupplier = supplier;
+  }
+
+  @Override
   public boolean isSsl() {
     return ssl.get();
   }
@@ -250,6 +290,26 @@ public class FxProtocolConfiguration implements ProtocolConfiguration {
   @Override
   public void setDesktopSize(boolean value) {
     desktopSize.set(value);
+  }
+
+  @Override
+  public boolean isExtendedDesktopSize() {
+    return extendedDesktopSize.get();
+  }
+
+  @Override
+  public void setExtendedDesktopSize(boolean value) {
+    extendedDesktopSize.set(value);
+  }
+
+  @Override
+  public boolean isExtendedClipboard() {
+    return extendedClipboard.get();
+  }
+
+  @Override
+  public void setExtendedClipboard(boolean value) {
+    extendedClipboard.set(value);
   }
 
   @Override

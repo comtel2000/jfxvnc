@@ -1,5 +1,6 @@
 package org.jfxvnc.net.rfb.codec.security;
 
+import org.jfxvnc.net.rfb.codec.security.vencrypt.VeNCryptHandshaker;
 import org.jfxvnc.net.rfb.codec.security.vncauth.VncAuthHandshaker;
 
 public class RfbSecurityHandshakerFactory {
@@ -7,11 +8,10 @@ public class RfbSecurityHandshakerFactory {
   public RfbSecurityHandshakerFactory() {}
 
   public RfbSecurityHandshaker newRfbSecurityHandshaker(SecurityType securityType) {
-
-    if (securityType == SecurityType.VNC_Auth) {
-      return new VncAuthHandshaker(securityType);
-    }
-
-    return null;
+    return switch (securityType) {
+      case VNC_Auth -> new VncAuthHandshaker(securityType);
+      case VeNCrypt -> new VeNCryptHandshaker(securityType);
+      default -> null;
+    };
   }
 }

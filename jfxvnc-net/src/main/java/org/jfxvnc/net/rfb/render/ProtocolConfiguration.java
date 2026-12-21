@@ -1,5 +1,6 @@
 package org.jfxvnc.net.rfb.render;
 
+import java.util.function.Supplier;
 import org.jfxvnc.net.rfb.codec.PixelFormat;
 import org.jfxvnc.net.rfb.codec.ProtocolVersion;
 import org.jfxvnc.net.rfb.codec.security.SecurityType;
@@ -24,6 +25,62 @@ public interface ProtocolConfiguration {
   String getPassword();
 
   void setPassword(String password);
+
+  default String getUsername() {
+    return null;
+  }
+
+  default void setUsername(String username) {}
+
+  default Supplier<String> getPasswordSupplier() {
+    return null;
+  }
+
+  default void setPasswordSupplier(Supplier<String> supplier) {}
+
+  default Supplier<String> getUsernameSupplier() {
+    return null;
+  }
+
+  default void setUsernameSupplier(Supplier<String> supplier) {}
+
+  /**
+   * Resolves the password from {@link #getPassword()}, falling back to {@link
+   * #getPasswordSupplier()} if configured.
+   */
+  default String resolvePassword() {
+    String pwd = getPassword();
+    if (pwd != null && !pwd.isEmpty()) {
+      return pwd;
+    }
+    Supplier<String> supplier = getPasswordSupplier();
+    if (supplier != null) {
+      String supplied = supplier.get();
+      if (supplied != null) {
+        return supplied;
+      }
+    }
+    return pwd != null ? pwd : "";
+  }
+
+  /**
+   * Resolves the username from {@link #getUsername()}, falling back to {@link
+   * #getUsernameSupplier()} if configured.
+   */
+  default String resolveUsername() {
+    String user = getUsername();
+    if (user != null && !user.isEmpty()) {
+      return user;
+    }
+    Supplier<String> supplier = getUsernameSupplier();
+    if (supplier != null) {
+      String supplied = supplier.get();
+      if (supplied != null) {
+        return supplied;
+      }
+    }
+    return user != null ? user : "";
+  }
 
   boolean isSsl();
 
@@ -72,6 +129,18 @@ public interface ProtocolConfiguration {
   boolean isDesktopSize();
 
   void setDesktopSize(boolean desktopSize);
+
+  default boolean isExtendedDesktopSize() {
+    return isDesktopSize();
+  }
+
+  default void setExtendedDesktopSize(boolean extendedDesktopSize) {}
+
+  default boolean isExtendedClipboard() {
+    return true;
+  }
+
+  default void setExtendedClipboard(boolean extendedClipboard) {}
 
   boolean isZlibEnc();
 

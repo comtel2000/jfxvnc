@@ -2,6 +2,7 @@ package org.jfxvnc.net.rfb.codec.security;
 
 /** VNC SecurityType types */
 public enum SecurityType {
+  AUTO(-2),
   UNKNOWN(-1),
   INVALID(0),
   NONE(1),

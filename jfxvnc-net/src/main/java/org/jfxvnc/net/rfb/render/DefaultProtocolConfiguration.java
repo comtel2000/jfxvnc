@@ -1,6 +1,7 @@
 package org.jfxvnc.net.rfb.render;
 
 import java.util.Objects;
+import java.util.function.Supplier;
 import org.jfxvnc.net.rfb.codec.PixelFormat;
 import org.jfxvnc.net.rfb.codec.ProtocolVersion;
 import org.jfxvnc.net.rfb.codec.security.SecurityType;
@@ -14,7 +15,10 @@ public class DefaultProtocolConfiguration implements ProtocolConfiguration {
   private volatile String host = "127.0.0.1";
   private volatile int port = DEFAULT_PORT;
   private volatile int listeningPort = DEFAULT_LISTENING_PORT;
+  private volatile String username;
   private volatile String password;
+  private volatile Supplier<String> usernameSupplier;
+  private volatile Supplier<String> passwordSupplier;
   private volatile boolean shared = true;
   private volatile boolean ssl = false;
 
@@ -26,6 +30,8 @@ public class DefaultProtocolConfiguration implements ProtocolConfiguration {
   private volatile boolean zlibEnc = false;
   private volatile boolean clientCursor = false;
   private volatile boolean desktopSize = true;
+  private volatile boolean extendedDesktopSize = true;
+  private volatile boolean extendedClipboard = true;
   private volatile int targetFps = 0;
 
   @Override
@@ -66,6 +72,36 @@ public class DefaultProtocolConfiguration implements ProtocolConfiguration {
   @Override
   public void setPassword(String password) {
     this.password = password;
+  }
+
+  @Override
+  public String getUsername() {
+    return username;
+  }
+
+  @Override
+  public void setUsername(String username) {
+    this.username = username;
+  }
+
+  @Override
+  public Supplier<String> getPasswordSupplier() {
+    return passwordSupplier;
+  }
+
+  @Override
+  public void setPasswordSupplier(Supplier<String> passwordSupplier) {
+    this.passwordSupplier = passwordSupplier;
+  }
+
+  @Override
+  public Supplier<String> getUsernameSupplier() {
+    return usernameSupplier;
+  }
+
+  @Override
+  public void setUsernameSupplier(Supplier<String> usernameSupplier) {
+    this.usernameSupplier = usernameSupplier;
   }
 
   @Override
@@ -186,6 +222,26 @@ public class DefaultProtocolConfiguration implements ProtocolConfiguration {
   @Override
   public void setDesktopSize(boolean desktopSize) {
     this.desktopSize = desktopSize;
+  }
+
+  @Override
+  public boolean isExtendedDesktopSize() {
+    return extendedDesktopSize;
+  }
+
+  @Override
+  public void setExtendedDesktopSize(boolean extendedDesktopSize) {
+    this.extendedDesktopSize = extendedDesktopSize;
+  }
+
+  @Override
+  public boolean isExtendedClipboard() {
+    return extendedClipboard;
+  }
+
+  @Override
+  public void setExtendedClipboard(boolean extendedClipboard) {
+    this.extendedClipboard = extendedClipboard;
   }
 
   @Override

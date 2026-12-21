@@ -91,27 +91,27 @@ public class ProtocolHandshakeHandler extends ChannelInboundHandlerAdapter {
     }
 
     SecurityType userSecType = config.getSecurity();
-    boolean isSupported = Arrays.stream(supportTypes).anyMatch(i -> i == userSecType);
-    if (!isSupported) {
+    SecurityType selectedType = selectSecurityType(userSecType, supportTypes);
+    if (selectedType == SecurityType.UNKNOWN) {
       ctx.fireExceptionCaught(
           new AuthenticationException(
               VncErrorCode.AUTH_TYPE_NOT_SUPPORTED, userSecType, Arrays.toString(supportTypes)));
       return;
     }
 
-    if (userSecType == SecurityType.NONE) {
+    if (selectedType == SecurityType.NONE) {
       logger.debug("none security type available");
-      ctx.writeAndFlush(ctx.alloc().buffer(1, 1).writeByte(userSecType.getType()));
+      ctx.writeAndFlush(ctx.alloc().buffer(1, 1).writeByte(selectedType.getType()));
       ctx.pipeline().fireUserEventTriggered(ProtocolState.SECURITY_COMPLETE);
       return;
     }
 
     RfbSecurityHandshakerFactory secFactory = new RfbSecurityHandshakerFactory();
 
-    secHandshaker = secFactory.newRfbSecurityHandshaker(userSecType);
+    secHandshaker = secFactory.newRfbSecurityHandshaker(selectedType);
     if (secHandshaker == null) {
       ctx.fireExceptionCaught(
-          new AuthenticationException(VncErrorCode.AUTH_TYPE_NOT_IMPLEMENTED, userSecType));
+          new AuthenticationException(VncErrorCode.AUTH_TYPE_NOT_IMPLEMENTED, selectedType));
       return;
     }
     secHandshaker
@@ -160,5 +160,21 @@ public class ProtocolHandshakeHandler extends ChannelInboundHandlerAdapter {
     } else {
       ctx.fireExceptionCaught(new AuthenticationException(VncErrorCode.AUTH_FAILED));
     }
+  }
+
+  static SecurityType selectSecurityType(SecurityType requested, SecurityType[] offered) {
+    if (offered == null || offered.length == 0) {
+      return SecurityType.UNKNOWN;
+    }
+    if (requested == null || requested == SecurityType.AUTO) {
+      SecurityType[] preferred = {SecurityType.VeNCrypt, SecurityType.VNC_Auth, SecurityType.NONE};
+      for (SecurityType candidate : preferred) {
+        if (Arrays.stream(offered).anyMatch(t -> t == candidate)) {
+          return candidate;
+        }
+      }
+      return SecurityType.UNKNOWN;
+    }
+    return Arrays.stream(offered).anyMatch(t -> t == requested) ? requested : SecurityType.UNKNOWN;
   }
 }

@@ -55,7 +55,11 @@ public abstract class RfbSecurityHandshaker {
     setHandshakeComplete();
 
     ChannelPipeline p = channel.pipeline();
-    p.remove("rfb-security-decoder");
-    p.remove("rfb-security-encoder");
+    if (p.get("rfb-security-decoder") != null) {
+      p.remove("rfb-security-decoder");
+    }
+    if (p.get("rfb-security-encoder") != null) {
+      p.remove("rfb-security-encoder");
+    }
   }
 }

@@ -360,9 +360,13 @@ public final class SwingVncApp {
     portSpinner = createSpinner(defaults.port(), 1, 65535, 1);
     addLabeledRow(panel, gc, "Port", portSpinner);
 
-    securityCombo = createComboBox(new SecurityType[] {SecurityType.VNC_Auth, SecurityType.NONE});
+    securityCombo =
+        createComboBox(
+            new SecurityType[] {
+              SecurityType.AUTO, SecurityType.VNC_Auth, SecurityType.VeNCrypt, SecurityType.NONE
+            });
     securityCombo.setSelectedItem(
-        defaults.password().isEmpty() ? SecurityType.NONE : SecurityType.VNC_Auth);
+        defaults.password().isEmpty() ? SecurityType.AUTO : SecurityType.VNC_Auth);
     addLabeledRow(panel, gc, "Security", securityCombo);
 
     passwordField = new JPasswordField(defaults.password());
@@ -597,6 +601,7 @@ public final class SwingVncApp {
     cfg.setListeningPort(((Number) listeningPortSpinner.getValue()).intValue());
     cfg.setSecurity((SecurityType) securityCombo.getSelectedItem());
     cfg.setPassword(new String(passwordField.getPassword()));
+    cfg.setPasswordSupplier(this::promptPasswordOnDemand);
     cfg.setVersion((ProtocolVersion) versionCombo.getSelectedItem());
     cfg.setShared(sharedCheck.isSelected());
     cfg.setSsl(sslCheck.isSelected());
@@ -786,6 +791,29 @@ public final class SwingVncApp {
     } else {
       frame.setExtendedState(enable ? JFrame.MAXIMIZED_BOTH : JFrame.NORMAL);
     }
+  }
+
+  private String promptPasswordOnDemand() {
+    java.util.concurrent.atomic.AtomicReference<String> result =
+        new java.util.concurrent.atomic.AtomicReference<>("");
+    try {
+      SwingUtilities.invokeAndWait(() -> {
+        JPasswordField field = new JPasswordField(20);
+        int opt =
+            javax.swing.JOptionPane.showConfirmDialog(
+                frame,
+                field,
+                "VNC Password Required",
+                javax.swing.JOptionPane.OK_CANCEL_OPTION,
+                javax.swing.JOptionPane.PLAIN_MESSAGE);
+        if (opt == javax.swing.JOptionPane.OK_OPTION) {
+          result.set(new String(field.getPassword()));
+        }
+      });
+    } catch (Exception ignored) {
+      // return empty password
+    }
+    return result.get();
   }
 
   private void setStateBadge(String text, Color accent) {

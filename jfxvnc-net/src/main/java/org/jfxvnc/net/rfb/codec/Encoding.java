@@ -69,7 +69,11 @@ public enum Encoding {
 
   DESKTOP_SIZE(-223),
 
-  CURSOR(-239);
+  CURSOR(-239),
+
+  EXTENDED_DESKTOP_SIZE(-308),
+
+  EXTENDED_CLIPBOARD(0xC0A1E5CE);
 
   private static Logger logger = LoggerFactory.getLogger(Encoding.class);
 
