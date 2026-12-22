@@ -63,6 +63,7 @@
 		<jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
 		<spotless-maven-plugin.version>3.12.0</spotless-maven-plugin.version>
 		<cyclonedx-maven-plugin.version>2.9.0</cyclonedx-maven-plugin.version>
+		<flatten-maven-plugin.version>1.7.3</flatten-maven-plugin.version>
 		<exec-maven-plugin.version>3.8.0</exec-maven-plugin.version>
 		<central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
 	</properties>
@@ -209,6 +210,11 @@
 					<groupId>org.codehaus.mojo</groupId>
 					<artifactId>exec-maven-plugin</artifactId>
 					<version>${exec-maven-plugin.version}</version>
+				</plugin>
+				<plugin>
+					<groupId>org.codehaus.mojo</groupId>
+					<artifactId>flatten-maven-plugin</artifactId>
+					<version>${flatten-maven-plugin.version}</version>
 				</plugin>
 				<plugin>
 					<groupId>org.jacoco</groupId>

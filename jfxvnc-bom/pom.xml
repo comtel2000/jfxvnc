@@ -41,4 +41,42 @@
 			</dependency>
 		</dependencies>
 	</dependencyManagement>
+
+	<build>
+		<plugins>
+			<plugin>
+				<groupId>org.codehaus.mojo</groupId>
+				<artifactId>flatten-maven-plugin</artifactId>
+				<configuration>
+					<!-- remove parent and keep bom dependencyManagement -->
+					<flattenMode>bom</flattenMode>
+					<updatePomFile>true</updatePomFile>
+					<outputDirectory>${project.build.directory}</outputDirectory>
+					<pomElements>
+						<!-- resolve ${project.version} -->
+						<dependencyManagement>extended_interpolate</dependencyManagement>
+						<!-- remove optionals -->
+						<properties>remove</properties>
+						<build>remove</build>
+					</pomElements>
+				</configuration>
+				<executions>
+					<execution>
+						<id>flatten</id>
+						<phase>process-resources</phase>
+						<goals>
+							<goal>flatten</goal>
+						</goals>
+					</execution>
+					<execution>
+						<id>flatten.clean</id>
+						<phase>clean</phase>
+						<goals>
+							<goal>clean</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+		</plugins>
+	</build>
 </project>
