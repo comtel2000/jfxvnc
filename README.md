@@ -16,7 +16,7 @@ JFX VNC 2.0 is a lightweight, high-performance Java 21 VNC/RFB remote desktop cl
 
 ### Protocol, Encodings & Performance
 - **New encodings & TightVNC extensions** — Added **Tight** (`TightRectDecoder` supporting `FILL`, in-memory reused `ImageReader` `JPEG`, and `BASIC` with 4 persistent zlib streams + `COPY`/`PALETTE`/`GRADIENT`, configurable JPEG quality & compression level), **ZRLE** (`ZrleRectDecoder`), **RRE** (`RreRectDecoder`), **LastRect** (`-224`), **ContinuousUpdates** (`-313` / `150`), **Fence** (`-312` / `248`), **ExtendedDesktopSize** (`-308` / `SetDesktopSize` `251`), **Extended Clipboard** (`UTF-8`), fixed **16bpp (`RGB_555` / `RGB_565`)** pixel decoding, and added configurable frame-rate pacing (`targetFps`) and live connection stats (`VncStats`).
-- **Modern security & i18n error handling** — Added `SecurityType.AUTO` negotiation, **VeNCrypt 0.2** (`19`, TLS/X509/Plain), **Tight** (`16`, `NONE`/`VNC_Auth` + Tight extended `ServerInit`, with a clear error when TightVNC 4 offers only unsupported SRP-6a `1133`), lazy `passwordSupplier`/`usernameSupplier` hooks, and a typed `VncException` hierarchy with 8-language i18n (`en`, `de`, `es`, `fr`, `it`, `ja`, `pt`, `zh`).
+- **Modern security & i18n error handling** — Added `SecurityType.AUTO` negotiation, **VeNCrypt 0.2** (`19`, TLS/X509/Plain), **Tight** (`16`, `NONE`/`VNC_Auth` + Tight extended `ServerInit`, with a clear error when TightVNC 4 offers only unsupported SRP-6a `1133`), lazy `Supplier<char[]> passwordProvider` (with automatic `char[]`/key zeroing in security encoders) plus `passwordSupplier`/`usernameSupplier` hooks, and a typed `VncException` hierarchy with 8-language i18n (`en`, `de`, `es`, `fr`, `it`, `ja`, `pt`, `zh`).
 - **Netty pipeline & UI rendering optimizations**:
   - Replaced three separate outbound input encoders (each allocating temporary `ByteBuf`s) with a single `@Sharable InputEventEncoder.INSTANCE` writing directly to `out`.
   - Converted `ProtocolHandler` to `ChannelInboundHandlerAdapter`, added pooled `ctx.alloc().buffer(...)` allocations, `WriteBufferWaterMark` backpressure, conditional `LoggingHandler`, shared `SslContext` with SNI, ordered `FBU_REQUEST` delivery after rects are flushed, and deterministic `Inflater`/`ImageReader`/`ByteBuf` cleanup via `FrameDecoder.close()` on channel teardown.
@@ -40,6 +40,7 @@ Measured with **JMH 1.37** (`mise run bench`, JDK 21, `-prof gc`) comparing 2.x 
 
 ## Modules
 - **`jfxvnc-net`** — Pure Java 21 RFB/VNC protocol codec and handler based on Netty (only Netty + SLF4J API)
+- **`jfxvnc-turbojpeg`** — Optional SIMD-accelerated native `libjpeg-turbo` JPEG decoder for Tight encoding (bundles official `libjpeg-turbo 3.2.2` shared libraries for Windows x64/arm64, Linux x64/arm64, and macOS universal, auto-discovered via `ServiceLoader` with automatic `ImageIO` fallback)
 - **`jfxvnc-ui`** — OpenJFX 23 VNC viewer components (`VncImageView`, `VncRenderService`, `FxProtocolConfiguration`)
 - **`jfxvnc-swing`** — Pure Java Swing VNC viewer components (`VncPanel`, `VncFramebuffer`, `SwingKeyButtonEventHandler`, `SwingCutTextEventHandler`, `SwingVncImageView`, `VncRenderService`, zero JavaFX dependencies)
 - **`jfxvnc-app`** — Standalone OpenJFX VNC viewer desktop application (zero DI framework dependencies)
@@ -102,6 +103,13 @@ java -jar jfxvnc-app/target/jfxvnc-app-2.0.0-SNAPSHOT-shaded.jar
 <dependency>
   <groupId>org.jfxvnc</groupId>
   <artifactId>jfxvnc-net</artifactId>
+  <version>2.0.0-SNAPSHOT</version>
+</dependency>
+
+<!-- Optional: native libjpeg-turbo acceleration for Tight JPEG tiles -->
+<dependency>
+  <groupId>org.jfxvnc</groupId>
+  <artifactId>jfxvnc-turbojpeg</artifactId>
   <version>2.0.0-SNAPSHOT</version>
 </dependency>
 

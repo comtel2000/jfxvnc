@@ -3,8 +3,8 @@ package org.jfxvnc.net.rfb.codec.security.vncauth;
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.handler.codec.MessageToByteEncoder;
-import java.nio.charset.StandardCharsets;
 import java.security.spec.KeySpec;
+import java.util.Arrays;
 import javax.crypto.Cipher;
 import javax.crypto.SecretKey;
 import javax.crypto.SecretKeyFactory;
@@ -23,24 +23,38 @@ public class VncAuthEncoder extends MessageToByteEncoder<VncAuthSecurityMessage>
   @Override
   protected void encode(ChannelHandlerContext ctx, VncAuthSecurityMessage msg, ByteBuf out)
       throws Exception {
-    byte[] enc = encryptVncPassword(msg.getChallenge(), msg.getPassword());
-    logger.debug("VNC Auth encrypted ({} bytes)", enc.length);
-    out.writeBytes(enc);
+    char[] password = msg.getPasswordChars();
+    try {
+      byte[] enc = encryptVncPassword(msg.getChallenge(), password);
+      logger.debug("VNC Auth encrypted ({} bytes)", enc.length);
+      out.writeBytes(enc);
+    } finally {
+      Arrays.fill(password, '\0');
+    }
   }
 
   public static byte[] encryptVncPassword(byte[] challenge, String password)
+      throws AuthenticationException {
+    char[] chars = password != null ? password.toCharArray() : new char[0];
+    try {
+      return encryptVncPassword(challenge, chars);
+    } finally {
+      Arrays.fill(chars, '\0');
+    }
+  }
+
+  public static byte[] encryptVncPassword(byte[] challenge, char[] password)
       throws AuthenticationException {
     if (challenge == null || challenge.length != 16) {
       throw new AuthenticationException(
           VncErrorCode.AUTH_INVALID_CHALLENGE, challenge != null ? challenge.length : 0);
     }
+    byte[] keyBytes = new byte[DESKeySpec.DES_KEY_LEN];
     try {
-      byte[] keyBytes = new byte[DESKeySpec.DES_KEY_LEN];
-      byte[] pwdBytes =
-          String.valueOf(password != null ? password : "").getBytes(StandardCharsets.US_ASCII);
-
+      int len = password != null ? password.length : 0;
       for (int i = 0; i < keyBytes.length; i++) {
-        keyBytes[i] = i < pwdBytes.length ? reverseBitsByte(pwdBytes[i]) : 0;
+        byte ascii = i < len ? (byte) (password[i] < 128 ? password[i] : '?') : 0;
+        keyBytes[i] = i < len ? reverseBitsByte(ascii) : 0;
       }
 
       KeySpec desKeySpec = new DESKeySpec(keyBytes);
@@ -53,6 +67,8 @@ public class VncAuthEncoder extends MessageToByteEncoder<VncAuthSecurityMessage>
 
     } catch (Exception e) {
       throw new AuthenticationException(VncErrorCode.AUTH_ENCRYPTION_FAILED, e);
+    } finally {
+      Arrays.fill(keyBytes, (byte) 0);
     }
   }
 

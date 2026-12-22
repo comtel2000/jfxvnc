@@ -627,8 +627,8 @@ public final class SwingVncApp {
     cfg.setPort(((Number) portSpinner.getValue()).intValue());
     cfg.setListeningPort(((Number) listeningPortSpinner.getValue()).intValue());
     cfg.setSecurity((SecurityType) securityCombo.getSelectedItem());
-    cfg.setPassword(new String(passwordField.getPassword()));
-    cfg.setPasswordSupplier(this::promptPasswordOnDemand);
+    cfg.setPassword(null);
+    cfg.setPasswordProvider(this::resolvePasswordChars);
     cfg.setVersion((ProtocolVersion) versionCombo.getSelectedItem());
     cfg.setShared(sharedCheck.isSelected());
     cfg.setSsl(sslCheck.isSelected());
@@ -825,9 +825,13 @@ public final class SwingVncApp {
     }
   }
 
-  private String promptPasswordOnDemand() {
-    java.util.concurrent.atomic.AtomicReference<String> result =
-        new java.util.concurrent.atomic.AtomicReference<>("");
+  private char[] resolvePasswordChars() {
+    char[] entered = passwordField.getPassword();
+    if (entered.length > 0) {
+      return entered;
+    }
+    java.util.concurrent.atomic.AtomicReference<char[]> result =
+        new java.util.concurrent.atomic.AtomicReference<>(new char[0]);
     try {
       SwingUtilities.invokeAndWait(() -> {
         JPasswordField field = new JPasswordField(20);
@@ -839,7 +843,7 @@ public final class SwingVncApp {
                 javax.swing.JOptionPane.OK_CANCEL_OPTION,
                 javax.swing.JOptionPane.PLAIN_MESSAGE);
         if (opt == javax.swing.JOptionPane.OK_OPTION) {
-          result.set(new String(field.getPassword()));
+          result.set(field.getPassword());
         }
       });
     } catch (Exception ignored) {

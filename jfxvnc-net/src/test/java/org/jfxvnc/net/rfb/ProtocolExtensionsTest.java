@@ -1,5 +1,6 @@
 package org.jfxvnc.net.rfb;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -64,11 +65,16 @@ class ProtocolExtensionsTest {
     assertTrue(pwdCalled.get());
     assertTrue(userCalled.get());
 
-    // Static values take precedence over suppliers
+    // Static values take precedence over String suppliers
     pwdCalled.set(false);
     cfg.setPassword("static-pwd");
     assertEquals("static-pwd", cfg.resolvePassword());
     assertEquals(false, pwdCalled.get());
+
+    // char[] passwordProvider takes precedence over static String password
+    cfg.setPasswordProvider(() -> "char-secret".toCharArray());
+    assertArrayEquals("char-secret".toCharArray(), cfg.resolvePasswordChars());
+    assertEquals("char-secret", cfg.resolvePassword());
   }
 
   @Test

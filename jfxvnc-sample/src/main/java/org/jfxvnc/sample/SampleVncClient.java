@@ -39,7 +39,7 @@ public class SampleVncClient {
       config.setHost(host);
       config.setPort(port);
       config.setSecurity(SecurityType.AUTO);
-      config.setPassword(pwd);
+      config.setPasswordProvider(pwd::toCharArray);
       config.setShared(true);
 
       connector.setRenderProtocol(

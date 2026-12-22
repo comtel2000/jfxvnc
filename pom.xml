@@ -30,6 +30,7 @@
 
 	<modules>
 		<module>jfxvnc-net</module>
+		<module>jfxvnc-turbojpeg</module>
 		<module>jfxvnc-ui</module>
 		<module>jfxvnc-swing</module>
 		<module>jfxvnc-app</module>
@@ -44,6 +45,7 @@
 
 		<netty.version>4.1.142.Final</netty.version>
 		<javafx.version>23.0.2</javafx.version>
+		<jna.version>5.17.0</jna.version>
 		<slf4j.version>2.0.20</slf4j.version>
 		<junit.version>5.14.5</junit.version>
 		<jmh.version>1.37</jmh.version>
@@ -83,6 +85,16 @@
 				<groupId>org.jfxvnc</groupId>
 				<artifactId>jfxvnc-net</artifactId>
 				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>org.jfxvnc</groupId>
+				<artifactId>jfxvnc-turbojpeg</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>net.java.dev.jna</groupId>
+				<artifactId>jna</artifactId>
+				<version>${jna.version}</version>
 			</dependency>
 			<dependency>
 				<groupId>org.jfxvnc</groupId>

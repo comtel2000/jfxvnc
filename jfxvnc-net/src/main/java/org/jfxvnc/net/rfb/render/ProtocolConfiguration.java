@@ -38,6 +38,17 @@ public interface ProtocolConfiguration {
 
   default void setPasswordSupplier(Supplier<String> supplier) {}
 
+  /**
+   * Optional lazy password provider returning a mutable {@code char[]} (preferred over {@link
+   * #getPassword()} and {@link #getPasswordSupplier()} so encoders can zero the array after use
+   * without storing credentials in immutable {@link String}s).
+   */
+  default Supplier<char[]> getPasswordProvider() {
+    return null;
+  }
+
+  default void setPasswordProvider(Supplier<char[]> provider) {}
+
   default Supplier<String> getUsernameSupplier() {
     return null;
   }
@@ -45,22 +56,43 @@ public interface ProtocolConfiguration {
   default void setUsernameSupplier(Supplier<String> supplier) {}
 
   /**
-   * Resolves the password from {@link #getPassword()}, falling back to {@link
-   * #getPasswordSupplier()} if configured.
+   * Resolves the password as a mutable {@code char[]} (callers should zero the returned array after
+   * use). Checks {@link #getPasswordProvider()}, then {@link #getPassword()}, then {@link
+   * #getPasswordSupplier()}.
    */
-  default String resolvePassword() {
+  default char[] resolvePasswordChars() {
+    Supplier<char[]> provider = getPasswordProvider();
+    if (provider != null) {
+      char[] provided = provider.get();
+      if (provided != null && provided.length > 0) {
+        return provided;
+      }
+    }
     String pwd = getPassword();
     if (pwd != null && !pwd.isEmpty()) {
-      return pwd;
+      return pwd.toCharArray();
     }
     Supplier<String> supplier = getPasswordSupplier();
     if (supplier != null) {
       String supplied = supplier.get();
       if (supplied != null) {
-        return supplied;
+        return supplied.toCharArray();
       }
     }
-    return pwd != null ? pwd : "";
+    return new char[0];
+  }
+
+  /**
+   * Resolves the password from {@link #getPasswordProvider()}, {@link #getPassword()}, or {@link
+   * #getPasswordSupplier()}.
+   */
+  default String resolvePassword() {
+    char[] chars = resolvePasswordChars();
+    try {
+      return new String(chars);
+    } finally {
+      java.util.Arrays.fill(chars, '\0');
+    }
   }
 
   /**

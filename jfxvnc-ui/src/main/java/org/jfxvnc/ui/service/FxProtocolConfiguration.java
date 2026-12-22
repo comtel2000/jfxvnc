@@ -31,6 +31,7 @@ public class FxProtocolConfiguration implements ProtocolConfiguration {
   private final StringProperty password = new SimpleStringProperty();
   private volatile Supplier<String> usernameSupplier;
   private volatile Supplier<String> passwordSupplier;
+  private volatile Supplier<char[]> passwordProvider;
   private final BooleanProperty shared = new SimpleBooleanProperty(true);
   private final BooleanProperty ssl = new SimpleBooleanProperty(false);
 
@@ -205,6 +206,16 @@ public class FxProtocolConfiguration implements ProtocolConfiguration {
   @Override
   public void setPasswordSupplier(Supplier<String> supplier) {
     this.passwordSupplier = supplier;
+  }
+
+  @Override
+  public Supplier<char[]> getPasswordProvider() {
+    return passwordProvider;
+  }
+
+  @Override
+  public void setPasswordProvider(Supplier<char[]> provider) {
+    this.passwordProvider = provider;
   }
 
   @Override

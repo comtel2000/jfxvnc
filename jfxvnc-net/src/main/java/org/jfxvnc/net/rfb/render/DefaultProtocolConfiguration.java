@@ -19,6 +19,7 @@ public class DefaultProtocolConfiguration implements ProtocolConfiguration {
   private volatile String password;
   private volatile Supplier<String> usernameSupplier;
   private volatile Supplier<String> passwordSupplier;
+  private volatile Supplier<char[]> passwordProvider;
   private volatile boolean shared = true;
   private volatile boolean ssl = false;
 
@@ -97,6 +98,16 @@ public class DefaultProtocolConfiguration implements ProtocolConfiguration {
   @Override
   public void setPasswordSupplier(Supplier<String> passwordSupplier) {
     this.passwordSupplier = passwordSupplier;
+  }
+
+  @Override
+  public Supplier<char[]> getPasswordProvider() {
+    return passwordProvider;
+  }
+
+  @Override
+  public void setPasswordProvider(Supplier<char[]> passwordProvider) {
+    this.passwordProvider = passwordProvider;
   }
 
   @Override

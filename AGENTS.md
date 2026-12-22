@@ -22,6 +22,7 @@ JFX VNC is a lightweight, high-performance Java 21 VNC / RFB (3.3–3.8) remote 
 ### Minimal Dependencies Policy
 Keep external runtime dependencies to an absolute minimum:
 - `jfxvnc-net`: **only** `io.netty:netty-handler` and `org.slf4j:slf4j-api`. Never add UI, DI, bytecode, or utility frameworks.
+- `jfxvnc-turbojpeg`: **only** `jfxvnc-net`, `net.java.dev.jna:jna`, and `org.slf4j:slf4j-api` (optional `ServiceLoader` SPI for native `libjpeg-turbo` Tight JPEG decoding).
 - `jfxvnc-swing`: **only** `jfxvnc-net` and `org.slf4j:slf4j-api` (zero JavaFX dependencies).
 - `jfxvnc-ui`: `jfxvnc-net`, `org.openjfx:javafx-controls`, and `org.slf4j:slf4j-api`.
 - `jfxvnc-app`: `jfxvnc-ui`, `org.openjfx:javafx-fxml`, and `slf4j-simple` (runtime). Do not reintroduce DI frameworks such as `afterburner.fx`.
@@ -31,6 +32,7 @@ Keep external runtime dependencies to an absolute minimum:
 | Module | Responsibility | Key Entry Points |
 |---|---|---|
 | `jfxvnc-net` | Pure Java 21 RFB/VNC protocol codec, handshake, security, and Netty pipeline (**no UI dependencies**). | `org.jfxvnc.net.rfb.VncConnection`<br>`org.jfxvnc.net.rfb.render.ProtocolConfiguration`<br>`org.jfxvnc.net.rfb.render.RenderProtocol`<br>`org.jfxvnc.net.rfb.codec.ProtocolHandler` |
+| `jfxvnc-turbojpeg` | Optional native `libjpeg-turbo` JPEG decoder for Tight encoding (auto-discovered via `JpegDecoderProvider` SPI, falls back to ImageIO). | `org.jfxvnc.turbojpeg.TurboJpegDecoderProvider`<br>`org.jfxvnc.turbojpeg.TurboJpegDecoder` |
 | `jfxvnc-ui` | OpenJFX viewer components, property-backed configuration adapter, and FX input/clipboard handlers. | `org.jfxvnc.ui.control.VncImageView`<br>`org.jfxvnc.ui.service.VncRenderService`<br>`org.jfxvnc.ui.service.FxProtocolConfiguration` |
 | `jfxvnc-swing` | Pure Java Swing viewer components (`DataBufferInt` framebuffer with coalesced dirty regions, `VolatileImage` caching, keyboard/pointer/clipboard handlers). | `org.jfxvnc.swing.control.VncPanel`<br>`org.jfxvnc.swing.control.VncFramebuffer`<br>`org.jfxvnc.swing.service.VncRenderService`<br>`org.jfxvnc.swing.SwingKeyButtonEventHandler` |
 | `jfxvnc-app` | Standalone OpenJFX desktop VNC viewer application using lightweight constructor-injected FXML views. | `org.jfxvnc.app.VncClientApp`<br>`org.jfxvnc.app.VncClientLauncher`<br>`org.jfxvnc.app.AppContext`<br>`org.jfxvnc.app.presentation.FxmlView` |

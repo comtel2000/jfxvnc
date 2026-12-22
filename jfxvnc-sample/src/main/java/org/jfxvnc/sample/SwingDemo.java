@@ -152,8 +152,8 @@ public class SwingDemo implements InternalFrameListener {
     prop.setHextileEnc(true);
     prop.setRreEnc(true);
     prop.setZrleEnc(true);
-    prop.setSecurity(PWD != null && !PWD.isEmpty() ? SecurityType.VNC_Auth : SecurityType.NONE);
-    prop.setPassword(PWD);
+    prop.setSecurity(PWD != null && !PWD.isEmpty() ? SecurityType.AUTO : SecurityType.NONE);
+    prop.setPasswordProvider(() -> PWD != null ? PWD.toCharArray() : new char[0]);
     vncView.setEnabled(true);
     vncService.connect();
   }

@@ -31,6 +31,10 @@ public class VeNCryptSecurityMessage implements RfbSecurityMessage {
     return config != null ? config.resolvePassword() : "";
   }
 
+  public char[] getPasswordChars() {
+    return config != null ? config.resolvePasswordChars() : new char[0];
+  }
+
   @Override
   public SecurityType getSecurityType() {
     return SecurityType.VeNCrypt;

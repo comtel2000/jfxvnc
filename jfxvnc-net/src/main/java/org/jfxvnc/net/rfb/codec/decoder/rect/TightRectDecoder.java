@@ -2,19 +2,11 @@ package org.jfxvnc.net.rfb.codec.decoder.rect;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.ChannelHandlerContext;
-import java.awt.image.BufferedImage;
-import java.awt.image.DataBufferByte;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.util.Iterator;
 import java.util.List;
+import java.util.Objects;
 import java.util.zip.DataFormatException;
 import java.util.zip.Inflater;
-import javax.imageio.ImageIO;
-import javax.imageio.ImageReadParam;
-import javax.imageio.ImageReader;
-import javax.imageio.stream.ImageInputStream;
-import javax.imageio.stream.MemoryCacheImageInputStream;
 import org.jfxvnc.net.rfb.codec.PixelFormat;
 import org.jfxvnc.net.rfb.exception.ProtocolException;
 import org.jfxvnc.net.rfb.exception.VncErrorCode;
@@ -25,8 +17,8 @@ import org.jfxvnc.net.rfb.render.rect.RawImageRect;
  *
  * <ul>
  *   <li>{@code FILL} (solid color)
- *   <li>{@code JPEG} (lossy JPEG via a reused in-memory {@link ImageReader} with direct {@code
- *       DataBufferByte} extraction)
+ *   <li>{@code JPEG} (pluggable via {@link JpegDecoderProvider}, e.g. optional {@code
+ *       jfxvnc-turbojpeg} native {@code libjpeg-turbo}, falling back to {@link ImageIoJpegDecoder})
  *   <li>{@code BASIC} with 4 persistent zlib streams and {@code COPY}, {@code PALETTE} (1-bit &amp;
  *       8-bit), and {@code GRADIENT} filters
  * </ul>
@@ -43,6 +35,7 @@ public class TightRectDecoder extends RawRectDecoder {
   private final boolean tight24Bit;
   private final int tpixelSize;
   private final Inflater[] inflaters = new Inflater[4];
+  private final JpegDecoder jpegDecoder;
 
   // Reusable scratch buffers to avoid per-tile heap allocations on the hot path
   private byte[] compressedBuf = new byte[4096];
@@ -51,14 +44,14 @@ public class TightRectDecoder extends RawRectDecoder {
   private byte[] outBuf = new byte[16384];
   private int[] gradPrevRow = new int[0];
   private int[] gradCurrRow = new int[0];
-  private int[] jpegRowBuf = new int[0];
-
-  // Cached JPEG ImageReader (avoids SPI lookup and disk-backed ImageIO temp files per tile)
-  private ImageReader jpegReader;
-  private ImageReadParam jpegReadParam;
 
   public TightRectDecoder(PixelFormat pixelFormat) {
+    this(pixelFormat, JpegDecoderProvider.resolveDefault());
+  }
+
+  public TightRectDecoder(PixelFormat pixelFormat, JpegDecoder jpegDecoder) {
     super(pixelFormat);
+    this.jpegDecoder = Objects.requireNonNull(jpegDecoder, "jpegDecoder must not be null");
     this.tight24Bit =
         pixelFormat.trueColor()
             && pixelFormat.bitPerPixel() == 32
@@ -209,60 +202,14 @@ public class TightRectDecoder extends RawRectDecoder {
             rect.x(), rect.y(), rect.width(), rect.height(), pixels, rect.width() * 3));
   }
 
-  private ImageReader getJpegReader() throws ProtocolException {
-    if (jpegReader == null) {
-      Iterator<ImageReader> readers = ImageIO.getImageReadersByFormatName("jpeg");
-      if (!readers.hasNext()) {
-        throw new ProtocolException(VncErrorCode.PROTOCOL_DECODE_ERROR);
-      }
-      jpegReader = readers.next();
-      jpegReadParam = jpegReader.getDefaultReadParam();
-    }
-    return jpegReader;
-  }
-
   private void decodeJpeg(
       ChannelHandlerContext ctx, byte[] jpegBytes, int jpegLen, List<Object> out)
-      throws IOException, ProtocolException {
-    ImageReader reader = getJpegReader();
-    BufferedImage img;
-    try (ImageInputStream iis =
-        new MemoryCacheImageInputStream(new ByteArrayInputStream(jpegBytes, 0, jpegLen))) {
-      reader.setInput(iis, true, true);
-      img = reader.read(0, jpegReadParam);
-    } finally {
-      reader.setInput(null);
-    }
-    if (img == null) {
-      throw new ProtocolException(VncErrorCode.PROTOCOL_DECODE_ERROR);
-    }
+      throws IOException {
     int width = rect.width();
     int height = rect.height();
     int outSize = width * height * 3;
     byte[] dst = ensureOutBuf(outSize);
-
-    if (img.getType() == BufferedImage.TYPE_3BYTE_BGR
-        && img.getWidth() == width
-        && img.getHeight() == height) {
-      byte[] bgr = ((DataBufferByte) img.getRaster().getDataBuffer()).getData();
-      for (int i = 0; i < outSize; i += 3) {
-        dst[i] = bgr[i + 2];
-        dst[i + 1] = bgr[i + 1];
-        dst[i + 2] = bgr[i];
-      }
-    } else {
-      int[] row = ensureJpegRowBuf(width);
-      int pos = 0;
-      for (int y = 0; y < height; y++) {
-        img.getRGB(0, y, width, 1, row, 0, width);
-        for (int x = 0; x < width; x++) {
-          int argb = row[x];
-          dst[pos++] = (byte) ((argb >> 16) & 0xFF);
-          dst[pos++] = (byte) ((argb >> 8) & 0xFF);
-          dst[pos++] = (byte) (argb & 0xFF);
-        }
-      }
-    }
+    jpegDecoder.decodeRgb24(jpegBytes, jpegLen, width, height, dst);
 
     ByteBuf pixels = ctx.alloc().buffer(outSize, outSize);
     pixels.writeBytes(dst, 0, outSize);
@@ -492,21 +439,11 @@ public class TightRectDecoder extends RawRectDecoder {
     }
   }
 
-  private int[] ensureJpegRowBuf(int width) {
-    if (jpegRowBuf.length < width) {
-      jpegRowBuf = new int[width];
-    }
-    return jpegRowBuf;
-  }
-
   @Override
   public void close() {
     for (Inflater inflater : inflaters) {
       inflater.end();
     }
-    if (jpegReader != null) {
-      jpegReader.dispose();
-      jpegReader = null;
-    }
+    jpegDecoder.close();
   }
 }
