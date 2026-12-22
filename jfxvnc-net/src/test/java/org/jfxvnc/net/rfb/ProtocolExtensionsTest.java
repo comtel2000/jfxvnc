@@ -395,6 +395,28 @@ class ProtocolExtensionsTest {
     assertEquals("s3cr3t!", new String(plain, 64, pEnd - 64, StandardCharsets.UTF_8));
   }
 
+  @Test
+  void vncConnectionInitHandlerHookCanBeOverriddenForProxyInjection() {
+    var hookCalled = new AtomicBoolean(false);
+    var customHandler = new io.netty.channel.ChannelInboundHandlerAdapter();
+    try (var con =
+        new org.jfxvnc.net.rfb.VncConnection() {
+          @Override
+          protected io.netty.channel.ChannelHandler initHandler() {
+            hookCalled.set(true);
+            assertNotNull(getRenderProtocol());
+            return customHandler;
+          }
+        }) {
+      con.getConfiguration().setHost("127.0.0.1");
+      con.getConfiguration().setPort(1);
+      con.setRenderProtocol(recordingRender(new AtomicReference<>()));
+      var future = con.connect();
+      assertTrue(hookCalled.get(), "connect() should invoke overridable initHandler() hook");
+      future.handle((c, ex) -> null).join();
+    }
+  }
+
   private static RenderProtocol recordingRender(AtomicReference<ProtocolState> lastState) {
     return new RenderProtocol() {
       @Override

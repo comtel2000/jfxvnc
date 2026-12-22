@@ -61,6 +61,7 @@ public class VncImageView extends ImageView implements BiConsumer<ServerDecoderE
 
   public VncImageView() {
     setPreserveRatio(true);
+    setFocusTraversable(true);
     registerListener();
   }
 
@@ -251,7 +252,7 @@ public class VncImageView extends ImageView implements BiConsumer<ServerDecoderE
 
     if (keyHandler == null) {
       keyHandler = new KeyButtonEventHandler();
-      keyHandler.register(getScene());
+      keyHandler.register(this);
       keyHandler.enabledProperty().bind(disabledProperty().not());
     }
     keyHandler.setInputEventListener(listener);
@@ -265,19 +266,40 @@ public class VncImageView extends ImageView implements BiConsumer<ServerDecoderE
 
   public void unregisterInputEventListener() {
     if (pointerHandler != null) {
+      pointerHandler.enabledProperty().unbind();
+      pointerHandler.setInputEventListener(null);
       pointerHandler.unregister(this);
       pointerHandler = null;
     }
 
     if (keyHandler != null) {
-      keyHandler.unregister(getScene());
+      keyHandler.enabledProperty().unbind();
+      keyHandler.setInputEventListener(null);
+      keyHandler.unregister(this);
       keyHandler = null;
     }
 
     if (cutTextHandler != null) {
-      cutTextHandler.setInputEventListener(null);
+      cutTextHandler.stop();
       cutTextHandler = null;
     }
+  }
+
+  /**
+   * Releases all input listeners, queued {@link ImageRect} buffers, remote cursor, and backing
+   * framebuffer image. Call when closing or discarding this view to avoid memory/filter leaks.
+   */
+  public void destroy() {
+    unregisterInputEventListener();
+    ImageRect pending;
+    while ((pending = pendingRects.poll()) != null) {
+      pending.release();
+    }
+    remoteCursor = null;
+    setCursor(Cursor.DEFAULT);
+    vncImage = null;
+    setImage(null);
+    copyBuffer = null;
   }
 
   public DoubleProperty zoomLevelProperty() {

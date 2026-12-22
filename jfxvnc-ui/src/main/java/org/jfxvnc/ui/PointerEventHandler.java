@@ -51,6 +51,8 @@ public class PointerEventHandler implements KeyButtonMap {
   }
 
   public void registerZoomLevel(DoubleProperty zoom) {
+    java.util.Objects.requireNonNull(zoom, "zoom property must not be null");
+    zoomLevel = zoom.get();
     zoom.addListener(l -> zoomLevel = zoom.get());
   }
 
@@ -75,9 +77,9 @@ public class PointerEventHandler implements KeyButtonMap {
   }
 
   private void sendMouseEvents(MouseEvent event) {
-
-    xPosProperty.set((int) Math.floor(event.getX() / zoomLevel));
-    yPosProperty.set((int) Math.floor(event.getY() / zoomLevel));
+    double scale = zoomLevel > 0 ? zoomLevel : 1.0;
+    xPosProperty.set((int) Math.floor(event.getX() / scale));
+    yPosProperty.set((int) Math.floor(event.getY() / scale));
 
     byte buttonMask = 0;
     if (event.getEventType() == MouseEvent.MOUSE_PRESSED
@@ -99,11 +101,12 @@ public class PointerEventHandler implements KeyButtonMap {
   }
 
   private void sendScrollEvents(ScrollEvent event) {
+    double scale = zoomLevel > 0 ? zoomLevel : 1.0;
     fire(
         new PointerEvent(
             event.getDeltaY() > 0 ? (byte) 8 : (byte) 16,
-            (int) Math.floor(event.getX() / zoomLevel),
-            (int) Math.floor(event.getY() / zoomLevel)));
+            (int) Math.floor(event.getX() / scale),
+            (int) Math.floor(event.getY() / scale)));
   }
 
   private synchronized void fire(PointerEvent msg) {

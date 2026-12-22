@@ -3,6 +3,7 @@ package org.jfxvnc.net.rfb;
 import io.netty.bootstrap.Bootstrap;
 import io.netty.bootstrap.ServerBootstrap;
 import io.netty.channel.ChannelFuture;
+import io.netty.channel.ChannelHandler;
 import io.netty.channel.ChannelOption;
 import io.netty.channel.EventLoopGroup;
 import io.netty.channel.WriteBufferWaterMark;
@@ -76,6 +77,19 @@ public class VncConnection implements AutoCloseable {
     this.render = Objects.requireNonNull(render, "render must not be null");
   }
 
+  protected RenderProtocol getRenderProtocol() {
+    return this.render;
+  }
+
+  /**
+   * Creates the Netty {@link ChannelHandler} (typically a {@link ProtocolInitializer}) attached to
+   * client and listening channels. Subclasses may override this hook to inject custom pipeline
+   * handlers (for example, SOCKS/HTTP proxy handlers) ahead of the RFB protocol initializer.
+   */
+  protected ChannelHandler initHandler() {
+    return new ProtocolInitializer(render, config);
+  }
+
   public void addConnectedListener(Consumer<Boolean> listener) {
     connectedListeners.add(Objects.requireNonNull(listener));
   }
@@ -144,7 +158,7 @@ public class VncConnection implements AutoCloseable {
     b.option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 5000);
     b.option(ChannelOption.WRITE_BUFFER_WATER_MARK, new WriteBufferWaterMark(32 * 1024, 64 * 1024));
 
-    b.handler(new ProtocolInitializer(render, config));
+    b.handler(initHandler());
 
     logger.debug("try to connect to {}:{}", host, port);
     b.connect(host, port)
@@ -176,7 +190,7 @@ public class VncConnection implements AutoCloseable {
         .channel(NioServerSocketChannel.class)
         .option(ChannelOption.SO_BACKLOG, 100);
 
-    b.childHandler(new ProtocolInitializer(render, config));
+    b.childHandler(initHandler());
     int port = config.getListeningPort() > 0 ? config.getListeningPort() : DEF_LISTENING_PORT;
 
     b.bind(port)

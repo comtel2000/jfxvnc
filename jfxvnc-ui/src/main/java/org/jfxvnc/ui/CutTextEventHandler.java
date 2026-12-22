@@ -26,8 +26,7 @@ public class CutTextEventHandler implements KeyButtonMap {
   private final BooleanProperty enabled = new SimpleBooleanProperty(false);
 
   public CutTextEventHandler() {
-
-    Platform.runLater(() -> {
+    runOnFxThread(() -> {
       clipboard = Clipboard.getSystemClipboard();
       clipTask =
           new Timeline(
@@ -43,7 +42,7 @@ public class CutTextEventHandler implements KeyButtonMap {
                         clipTextProperty.set(newString);
                         return;
                       }
-                      if (newString != null && !clipTextProperty.get().equals(newString)) {
+                      if (!clipTextProperty.get().equals(newString)) {
                         fire(new ClientCutText(newString.replace("\r\n", "\n")));
                         clipTextProperty.set(newString);
                       }
@@ -53,7 +52,10 @@ public class CutTextEventHandler implements KeyButtonMap {
     });
 
     enabled.addListener((l, o, n) ->
-        Platform.runLater(() -> {
+        runOnFxThread(() -> {
+          if (clipTask == null) {
+            return;
+          }
           if (n) {
             clipTask.play();
           } else {
@@ -61,6 +63,26 @@ public class CutTextEventHandler implements KeyButtonMap {
             clipTextProperty.set(null);
           }
         }));
+  }
+
+  public void stop() {
+    enabled.unbind();
+    enabled.set(false);
+    listener = null;
+    runOnFxThread(() -> {
+      if (clipTask != null) {
+        clipTask.stop();
+      }
+      clipTextProperty.set(null);
+    });
+  }
+
+  private static void runOnFxThread(Runnable task) {
+    try {
+      Platform.runLater(task);
+    } catch (IllegalStateException ignored) {
+      // JavaFX toolkit not initialized (e.g. headless unit test)
+    }
   }
 
   public void setInputEventListener(InputEventListener listener) {

@@ -3,6 +3,7 @@ package org.jfxvnc.ui;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.event.EventHandler;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -38,13 +39,37 @@ public class KeyButtonEventHandler implements KeyButtonMap {
     return enabled;
   }
 
+  public void register(Node node) {
+    if (node == null) {
+      return;
+    }
+    node.addEventFilter(KeyEvent.KEY_PRESSED, keyEventHandler);
+    node.addEventFilter(KeyEvent.KEY_TYPED, keyEventHandler);
+    node.addEventFilter(KeyEvent.KEY_RELEASED, keyEventHandler);
+  }
+
+  public void unregister(Node node) {
+    if (node == null) {
+      return;
+    }
+    node.removeEventFilter(KeyEvent.KEY_PRESSED, keyEventHandler);
+    node.removeEventFilter(KeyEvent.KEY_TYPED, keyEventHandler);
+    node.removeEventFilter(KeyEvent.KEY_RELEASED, keyEventHandler);
+  }
+
   public void register(Scene scene) {
+    if (scene == null) {
+      return;
+    }
     scene.addEventFilter(KeyEvent.KEY_PRESSED, keyEventHandler);
     scene.addEventFilter(KeyEvent.KEY_TYPED, keyEventHandler);
     scene.addEventFilter(KeyEvent.KEY_RELEASED, keyEventHandler);
   }
 
   public void unregister(Scene scene) {
+    if (scene == null) {
+      return;
+    }
     scene.removeEventFilter(KeyEvent.KEY_PRESSED, keyEventHandler);
     scene.removeEventFilter(KeyEvent.KEY_TYPED, keyEventHandler);
     scene.removeEventFilter(KeyEvent.KEY_RELEASED, keyEventHandler);
@@ -64,7 +89,11 @@ public class KeyButtonEventHandler implements KeyButtonMap {
 
     if (event.getEventType() == KeyEvent.KEY_TYPED) {
       if (!isModifierPressed(event) && event.getCode() == KeyCode.UNDEFINED) {
-        int codePoint = event.getCharacter().codePointAt(0);
+        String character = event.getCharacter();
+        if (character == null || character.isEmpty()) {
+          return;
+        }
+        int codePoint = character.codePointAt(0);
         // space was triggered twice
         if (!Character.isWhitespace(codePoint) && !Character.isISOControl(codePoint)) {
           lastCodePoint = codePoint;
@@ -93,8 +122,11 @@ public class KeyButtonEventHandler implements KeyButtonMap {
     }
 
     if (event.isShortcutDown() || event.isControlDown()) {
-      int codePoint = event.getText().codePointAt(0);
-      fire(new KeyButtonEvent(event.getEventType() == KeyEvent.KEY_PRESSED, codePoint));
+      String text = event.getText();
+      if (text != null && !text.isEmpty()) {
+        int codePoint = text.codePointAt(0);
+        fire(new KeyButtonEvent(event.getEventType() == KeyEvent.KEY_PRESSED, codePoint));
+      }
       return;
     }
 
@@ -103,8 +135,11 @@ public class KeyButtonEventHandler implements KeyButtonMap {
         lastCodePointRelease = false;
         fire(new KeyButtonEvent(false, lastCodePoint));
       } else {
-        int codePoint = event.getText().codePointAt(0);
-        fire(new KeyButtonEvent(false, codePoint));
+        String text = event.getText();
+        if (text != null && !text.isEmpty()) {
+          int codePoint = text.codePointAt(0);
+          fire(new KeyButtonEvent(false, codePoint));
+        }
       }
       return;
     }
@@ -174,36 +209,6 @@ public class KeyButtonEventHandler implements KeyButtonMap {
         return true;
       case CHANNEL_DOWN:
         fire(new KeyButtonEvent(isDown, RFB_N));
-        return true;
-      case NUMPAD0:
-        fire(new KeyButtonEvent(isDown, RFB_KP_0));
-        return true;
-      case NUMPAD1:
-        fire(new KeyButtonEvent(isDown, RFB_KP_1));
-        return true;
-      case NUMPAD2:
-        fire(new KeyButtonEvent(isDown, RFB_KP_2));
-        return true;
-      case NUMPAD3:
-        fire(new KeyButtonEvent(isDown, RFB_KP_3));
-        return true;
-      case NUMPAD4:
-        fire(new KeyButtonEvent(isDown, RFB_KP_4));
-        return true;
-      case NUMPAD5:
-        fire(new KeyButtonEvent(isDown, RFB_KP_5));
-        return true;
-      case NUMPAD6:
-        fire(new KeyButtonEvent(isDown, RFB_KP_6));
-        return true;
-      case NUMPAD7:
-        fire(new KeyButtonEvent(isDown, RFB_KP_7));
-        return true;
-      case NUMPAD8:
-        fire(new KeyButtonEvent(isDown, RFB_KP_8));
-        return true;
-      case NUMPAD9:
-        fire(new KeyButtonEvent(isDown, RFB_KP_9));
         return true;
       default:
         return false;
