@@ -328,16 +328,26 @@ public class VncPanel extends JPanel
     int h = cRect.height();
     if (w < 2 && h < 2) {
       remoteCursorImage = null;
-      SwingUtilities.invokeLater(() -> setCursor(getInvisibleCursor()));
+      SwingUtilities.invokeLater(this::updateLocalCursor);
       return;
     }
     BufferedImage cImg = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
     ByteBuf buf = cRect.pixels();
     int base = buf.readerIndex();
+    boolean hasVisiblePixel = false;
     for (int y = 0; y < h; y++) {
       for (int x = 0; x < w; x++) {
-        cImg.setRGB(x, y, buf.getInt(base + ((y * w + x) << 2)));
+        int argb = buf.getInt(base + ((y * w + x) << 2));
+        if ((argb >>> 24) != 0) {
+          hasVisiblePixel = true;
+        }
+        cImg.setRGB(x, y, argb);
       }
+    }
+    if (!hasVisiblePixel) {
+      remoteCursorImage = null;
+      SwingUtilities.invokeLater(this::updateLocalCursor);
+      return;
     }
     remoteCursorImage = cImg;
     remoteCursorHotX = cRect.hotspotX();

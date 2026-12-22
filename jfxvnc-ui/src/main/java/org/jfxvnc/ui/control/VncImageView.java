@@ -254,22 +254,41 @@ public class VncImageView extends ImageView implements BiConsumer<ServerDecoderE
             return;
           }
           if (cRect.height() < 2 && cRect.width() < 2) {
-            setCursor(Cursor.NONE);
+            remoteCursor = null;
+            setCursor(Cursor.DEFAULT);
+            return;
+          }
+          int pixelCount = cRect.width() * cRect.height();
+          boolean hasVisiblePixel = false;
+          int base = cRect.pixels().readerIndex();
+          for (int i = 0; i < pixelCount; i++) {
+            if ((cRect.pixels().getInt(base + (i << 2)) >>> 24) != 0) {
+              hasVisiblePixel = true;
+              break;
+            }
+          }
+          if (!hasVisiblePixel) {
+            remoteCursor = null;
+            setCursor(Cursor.DEFAULT);
             return;
           }
           Dimension2D dim = ImageCursor.getBestSize(cRect.width(), cRect.height());
-          WritableImage cImage = new WritableImage((int) dim.getWidth(), (int) dim.getHeight());
+          int targetW = dim.getWidth() > 0 ? (int) dim.getWidth() : cRect.width();
+          int targetH = dim.getHeight() > 0 ? (int) dim.getHeight() : cRect.height();
+          WritableImage cImage = new WritableImage(targetW, targetH);
           cImage
               .getPixelWriter()
               .setPixels(
                   0,
                   0,
-                  (int) Math.min(dim.getWidth(), cRect.width()),
-                  (int) Math.min(dim.getHeight(), cRect.height()),
+                  Math.min(targetW, cRect.width()),
+                  Math.min(targetH, cRect.height()),
                   PixelFormat.getIntArgbInstance(),
                   cRect.pixels().nioBuffer().asIntBuffer(),
                   cRect.width());
-          remoteCursor = new ImageCursor(cImage, cRect.hotspotX(), cRect.hotspotY());
+          double hotX = Math.max(0, Math.min(cRect.hotspotX(), targetW - 1));
+          double hotY = Math.max(0, Math.min(cRect.hotspotY(), targetH - 1));
+          remoteCursor = new ImageCursor(cImage, hotX, hotY);
           setCursor(remoteCursor);
         }
         case DesktopSizeRect desktopRect -> {

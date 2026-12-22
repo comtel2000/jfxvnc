@@ -67,4 +67,27 @@ class VncImageViewBacklogTest {
     view.destroy();
     assertEquals(0, view.pendingRectCount());
   }
+
+  @Test
+  void emptyOrFullyTransparentCursorFallsBackToDefaultInsteadOfInvisible() {
+    VncImageView view = new VncImageView();
+    view.setUseClientCursor(true);
+    view.enqueueRect(new DesktopSizeRect(0, 0, 16, 16));
+    view.drainPendingRects();
+
+    // 0x0 cursor (sent by TightVNC when clearing/resetting cursor) -> Cursor.DEFAULT
+    view.enqueueRect(
+        new org.jfxvnc.net.rfb.render.rect.CursorImageRect(0, 0, 0, 0, Unpooled.buffer(0)));
+    view.drainPendingRects();
+    assertEquals(javafx.scene.Cursor.DEFAULT, view.getCursor());
+
+    // 2x2 all-transparent cursor -> Cursor.DEFAULT (never invisible)
+    ByteBuf transparent = Unpooled.buffer(16).writeZero(16);
+    view.enqueueRect(new org.jfxvnc.net.rfb.render.rect.CursorImageRect(0, 0, 2, 2, transparent));
+    view.drainPendingRects();
+    assertEquals(javafx.scene.Cursor.DEFAULT, view.getCursor());
+    assertEquals(0, transparent.refCnt());
+
+    view.destroy();
+  }
 }

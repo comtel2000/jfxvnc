@@ -187,7 +187,8 @@ class FramebufferUpdateRectDecoder implements FrameDecoder {
 
     if (rect.encoding() == Encoding.LAST_RECT
         || rect.encoding() == Encoding.DESKTOP_NAME
-        || rect.encoding() == Encoding.QEMU_EXTENDED_KEY_EVENT) {
+        || rect.encoding() == Encoding.QEMU_EXTENDED_KEY_EVENT
+        || rect.encoding() == Encoding.CURSOR) {
       return true;
     }
 

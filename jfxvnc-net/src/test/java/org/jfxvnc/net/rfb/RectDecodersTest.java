@@ -237,6 +237,23 @@ class RectDecodersTest {
         cursor.release();
         in.release();
       }
+
+      // Windows monochrome XOR resize cursor: mask=0 with RGB=0xFFFFFF -> opaque dark pixel
+      decoder.setRect(new FrameRect(8, 8, 2, 1, Encoding.CURSOR));
+      ByteBuf xorIn = Unpooled.buffer();
+      xorIn.writeBytes(new byte[] {(byte) 0xFF, (byte) 0xFF, (byte) 0xFF, 0x00}); // XOR pixel
+      xorIn.writeBytes(new byte[] {0x00, 0x00, 0x00, 0x00}); // transparent pixel
+      xorIn.writeByte(0x00); // all mask bits 0
+      out.clear();
+      assertTrue(decoder.decode(ctx, xorIn, out));
+      CursorImageRect xorCursor = assertInstanceOf(CursorImageRect.class, out.get(0));
+      try {
+        assertEquals(0xFF000000, xorCursor.pixels().getInt(0));
+        assertEquals(0x00000000, xorCursor.pixels().getInt(4));
+      } finally {
+        xorCursor.release();
+        xorIn.release();
+      }
     } finally {
       channel.finishAndReleaseAll();
     }
