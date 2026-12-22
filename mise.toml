@@ -44,6 +44,10 @@ run = 'mvn -pl jfxvnc-net test "-Dtest=VncLoopbackSimulationTest"'
 description = "Run JMH codec and pipeline benchmarks comparing 1.x vs 2.x"
 run = 'mvn -pl jfxvnc-net test-compile exec:exec "-Dexec.classpathScope=test" "-Dexec.executable=java" "-Dexec.args=-cp %classpath org.openjdk.jmh.Main -prof gc RfbCodecBenchmark"'
 
+[tasks.bench-jpeg]
+description = "Run JMH Tight JPEG decoder benchmark comparing ImageIO vs native libjpeg-turbo"
+run = 'mvn -pl jfxvnc-turbojpeg test-compile && mvn -pl jfxvnc-turbojpeg -Dskip.turbojpeg.fetch=true exec:exec "-Dexec.classpathScope=test" "-Dexec.executable=java" "-Dexec.args=-cp %classpath org.openjdk.jmh.Main -prof gc JpegDecoderBenchmark"'
+
 [tasks.format]
 description = "Format all Java sources with Spotless (Google Java Format)"
 run = "mvn spotless:apply"

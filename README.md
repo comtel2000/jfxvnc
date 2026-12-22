@@ -34,6 +34,15 @@ Measured with **JMH 1.37** (`mise run bench`, JDK 21, `-prof gc`) comparing 2.x 
 | **Hextile 64×64 (16 mixed tiles)** | 29.75 | **6.04** | **4.93×** | 1,649.2 | **1,041.8** | **−37% GC** — primitive tile state + `writeMedium`/`setMedium` |
 | **Input Pipeline (Pointer + Key)** | 0.740 | **0.491** | **1.51×** | 167.6 | **133.2** | **−21% GC** — single `@Sharable InputEventEncoder`, direct writes |
 
+#### Tight JPEG Tile Decoding (`mise run bench-jpeg`)
+
+Measured with **JMH 1.37** (`-prof gc`, JDK 21) comparing legacy `ImageIO.read()`, the optimized in-memory `ImageIoJpegDecoder`, and the optional native `jfxvnc-turbojpeg` (`libjpeg-turbo 3.2.2` SIMD) module:
+
+| Tile Size | Legacy `ImageIO.read()` | `ImageIoJpegDecoder` | `TurboJpegDecoder` | Speedup vs. Legacy / ImageIO | GC Alloc (`ImageIO` → `TurboJPEG`) |
+|---|---:|---:|---:|---:|---:|
+| **128×64** *(TightVNC tile)* | 973.65 µs | 67.81 µs | **22.65 µs** | **43.0×** / **3.0×** | 68,987 B → **288 B** *(240× less GC)* |
+| **512×512** *(large rect)* | 4,540.99 µs | 1,326.68 µs | **405.04 µs** | **11.2×** / **3.3×** | 1,609,424 B → **315 B** *(5,109× less GC)* |
+
 ### Tooling, Testing & CI
 - **Developer workflow (`mise` + Spotless)** — Pinned Java 21 / Maven 3.9 in `mise.toml`, added Google Java Format enforcement via Spotless, local RFB 3.8 `MockVncServer` simulation (`mise run sim`), JMH benchmarks (`mise run bench`), and expanded JUnit 5 test coverage (`>82%` in `jfxvnc-net`).
 - **GitHub Actions & Maven Central** — Replaced legacy Travis CI with GitHub Actions workflows for CI, snapshot deployment, and Maven Central publishing (`central-publishing-maven-plugin`).
@@ -73,6 +82,7 @@ mise run test       # Run JUnit 5 unit + RFB 3.8 loopback simulation tests
 mise run sim-test   # Run only the end-to-end RFB 3.8 loopback simulation test
 mise run sim        # Start a local mock RFB 3.8 server on 127.0.0.1:5900 (Security: NONE)
 mise run bench      # Run JMH 1.x vs 2.x codec and pipeline benchmarks (-prof gc)
+mise run bench-jpeg # Run JMH Tight JPEG decoder benchmark (ImageIO vs libjpeg-turbo)
 mise run run        # Build and launch the OpenJFX VNC viewer
 mise run run-swing  # Launch the pure Java Swing VNC demo viewer
 mise run verify     # Clean, test, and package all modules
