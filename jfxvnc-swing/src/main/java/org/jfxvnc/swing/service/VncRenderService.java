@@ -178,6 +178,8 @@ public class VncRenderService implements RenderProtocol {
         this.colourMapEvent = colourMap;
         pcs.firePropertyChange(PROP_COLOUR_MAP_EVENT, old, colourMap);
       }
+      case org.jfxvnc.net.rfb.codec.decoder.DesktopNameEvent(String name) ->
+          logger.debug("desktop name updated: {}", name);
       default -> logger.warn("not handled event: {}", event);
     }
   }

@@ -26,6 +26,13 @@ public final class InputEventEncoder extends MessageToByteEncoder<InputEvent> {
         out.writeZero(2);
         out.writeInt(key);
       }
+      case QemuExtendedKeyEvent(boolean down, int keysym, int keycode) -> {
+        out.writeByte(ClientEventType.AL);
+        out.writeByte(QemuExtendedKeyEvent.SUBMESSAGE_EXTENDED_KEY);
+        out.writeShort(down ? 1 : 0);
+        out.writeInt(keysym);
+        out.writeInt(keycode);
+      }
       case PointerEvent(byte buttonMask, int xPos, int yPos) -> {
         out.writeByte(ClientEventType.POINTER_EVENT);
         out.writeByte(buttonMask);

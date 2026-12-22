@@ -15,7 +15,8 @@ public enum SecurityType {
   VeNCrypt(19),
   GTK_VNC_SAS(20),
   MD5(21),
-  Colin_Dean_xvp(22);
+  Colin_Dean_xvp(22),
+  APPLE_DH(30);
 
   private final int type;
 

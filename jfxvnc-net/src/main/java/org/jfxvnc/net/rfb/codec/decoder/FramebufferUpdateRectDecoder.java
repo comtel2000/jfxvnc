@@ -10,11 +10,14 @@ import org.jfxvnc.net.rfb.codec.ProtocolState;
 import org.jfxvnc.net.rfb.codec.ServerEvent;
 import org.jfxvnc.net.rfb.codec.decoder.rect.CopyRectDecoder;
 import org.jfxvnc.net.rfb.codec.decoder.rect.CursorRectDecoder;
+import org.jfxvnc.net.rfb.codec.decoder.rect.CursorWithAlphaRectDecoder;
+import org.jfxvnc.net.rfb.codec.decoder.rect.DesktopNameRectDecoder;
 import org.jfxvnc.net.rfb.codec.decoder.rect.DesktopSizeRectDecoder;
 import org.jfxvnc.net.rfb.codec.decoder.rect.ExtendedDesktopSizeRectDecoder;
 import org.jfxvnc.net.rfb.codec.decoder.rect.FrameRect;
 import org.jfxvnc.net.rfb.codec.decoder.rect.FrameRectDecoder;
 import org.jfxvnc.net.rfb.codec.decoder.rect.HextileDecoder;
+import org.jfxvnc.net.rfb.codec.decoder.rect.QemuExtendedKeyEventDecoder;
 import org.jfxvnc.net.rfb.codec.decoder.rect.RawRectDecoder;
 import org.jfxvnc.net.rfb.codec.decoder.rect.RreRectDecoder;
 import org.jfxvnc.net.rfb.codec.decoder.rect.TightRectDecoder;
@@ -61,7 +64,10 @@ class FramebufferUpdateRectDecoder implements FrameDecoder {
     frameRectDecoder.put(Encoding.RRE, new RreRectDecoder(pixelFormat));
     frameRectDecoder.put(Encoding.ZLIB, new ZlibRectDecoder(pixelFormat));
     frameRectDecoder.put(Encoding.RAW, new RawRectDecoder(pixelFormat));
+    frameRectDecoder.put(Encoding.CURSOR_WITH_ALPHA, new CursorWithAlphaRectDecoder());
     frameRectDecoder.put(Encoding.CURSOR, new CursorRectDecoder(pixelFormat));
+    frameRectDecoder.put(Encoding.DESKTOP_NAME, new DesktopNameRectDecoder());
+    frameRectDecoder.put(Encoding.QEMU_EXTENDED_KEY_EVENT, new QemuExtendedKeyEventDecoder());
     frameRectDecoder.put(Encoding.DESKTOP_SIZE, new DesktopSizeRectDecoder(pixelFormat));
     frameRectDecoder.put(Encoding.EXTENDED_DESKTOP_SIZE, new ExtendedDesktopSizeRectDecoder());
     frameRectDecoder.put(Encoding.UNKNOWN, new UnknownRectDecoder(pixelFormat));
@@ -76,7 +82,10 @@ class FramebufferUpdateRectDecoder implements FrameDecoder {
       Encoding.RRE,
       Encoding.ZLIB,
       Encoding.RAW,
+      Encoding.CURSOR_WITH_ALPHA,
       Encoding.CURSOR,
+      Encoding.DESKTOP_NAME,
+      Encoding.QEMU_EXTENDED_KEY_EVENT,
       Encoding.DESKTOP_SIZE,
       Encoding.LAST_RECT,
       Encoding.EXTENDED_DESKTOP_SIZE,
@@ -176,7 +185,9 @@ class FramebufferUpdateRectDecoder implements FrameDecoder {
       logger.trace("{}of{} - ({}) {}", currentRect, numberRects, rect, enc);
     }
 
-    if (rect.encoding() == Encoding.LAST_RECT) {
+    if (rect.encoding() == Encoding.LAST_RECT
+        || rect.encoding() == Encoding.DESKTOP_NAME
+        || rect.encoding() == Encoding.QEMU_EXTENDED_KEY_EVENT) {
       return true;
     }
 

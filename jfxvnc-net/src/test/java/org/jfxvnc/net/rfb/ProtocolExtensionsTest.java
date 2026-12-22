@@ -261,6 +261,140 @@ class ProtocolExtensionsTest {
     }
   }
 
+  @Test
+  void desktopNamePseudoEncodingEmitsDesktopNameEvent() {
+    var decoder = new org.jfxvnc.net.rfb.codec.decoder.FrameDecoderHandler(PixelFormat.RGB_888);
+    EmbeddedChannel channel = new EmbeddedChannel(decoder);
+    try {
+      byte[] nameBytes = "macOS Desktop — Ümlaut".getBytes(StandardCharsets.UTF_8);
+      ByteBuf fbu = Unpooled.buffer(4 + 12 + 4 + nameBytes.length);
+      fbu.writeByte(0).writeByte(0).writeShort(1); // FBU, 1 rect
+      fbu.writeShort(0).writeShort(0).writeShort(0).writeShort(0);
+      fbu.writeInt(Encoding.DESKTOP_NAME.getType());
+      fbu.writeInt(nameBytes.length).writeBytes(nameBytes);
+
+      channel.writeInbound(fbu);
+      var evt =
+          assertInstanceOf(
+              org.jfxvnc.net.rfb.codec.decoder.DesktopNameEvent.class, channel.readInbound());
+      assertEquals("macOS Desktop — Ümlaut", evt.name());
+    } finally {
+      channel.finishAndReleaseAll();
+    }
+  }
+
+  @Test
+  void cursorWithAlphaUnpremultipliesRgbaIntoArgb32() {
+    var decoder = new org.jfxvnc.net.rfb.codec.decoder.FrameDecoderHandler(PixelFormat.RGB_888);
+    EmbeddedChannel channel = new EmbeddedChannel(decoder);
+    try {
+      // 2x1 cursor: pixel 0 transparent (0,0,0,0), pixel 1 semi-transparent red (64,0,0,128)
+      ByteBuf fbu = Unpooled.buffer(4 + 12 + 4 + 8);
+      fbu.writeByte(0).writeByte(0).writeShort(1); // FBU, 1 rect
+      fbu.writeShort(3).writeShort(4).writeShort(2).writeShort(1); // hotspot (3,4), 2x1
+      fbu.writeInt(Encoding.CURSOR_WITH_ALPHA.getType());
+      fbu.writeInt(Encoding.RAW.getType());
+      fbu.writeByte(0).writeByte(0).writeByte(0).writeByte(0); // transparent
+      fbu.writeByte(64).writeByte(0).writeByte(0).writeByte(128); // premul red @ 50% alpha
+
+      channel.writeInbound(fbu);
+      var cursor =
+          assertInstanceOf(
+              org.jfxvnc.net.rfb.render.rect.CursorImageRect.class, channel.readInbound());
+      try {
+        assertEquals(3, cursor.hotspotX());
+        assertEquals(4, cursor.hotspotY());
+        assertEquals(2, cursor.width());
+        assertEquals(1, cursor.height());
+        assertEquals(0, cursor.pixels().getInt(0));
+        int argb = cursor.pixels().getInt(4);
+        assertEquals(128, (argb >>> 24) & 0xFF);
+        assertEquals(127, (argb >>> 16) & 0xFF);
+        assertEquals(0, (argb >>> 8) & 0xFF);
+        assertEquals(0, argb & 0xFF);
+      } finally {
+        cursor.release();
+      }
+    } finally {
+      channel.finishAndReleaseAll();
+    }
+  }
+
+  @Test
+  void qemuExtendedKeyEventEncodesAndDetectsSupport() {
+    EmbeddedChannel channel =
+        new EmbeddedChannel(
+            new org.jfxvnc.net.rfb.codec.decoder.FrameDecoderHandler(PixelFormat.RGB_888),
+            InputEventEncoder.INSTANCE);
+    try {
+      // Encode QEMU Extended Key Event: down=true, keysym='a' (0x61), XT scancode=0x1E
+      channel.writeOutbound(
+          new org.jfxvnc.net.rfb.codec.encoder.QemuExtendedKeyEvent(true, 0x0061, 0x001E));
+      ByteBuf encoded = channel.readOutbound();
+      try {
+        assertEquals(12, encoded.readableBytes());
+        assertEquals(255, encoded.readUnsignedByte()); // QEMU client message
+        assertEquals(0, encoded.readUnsignedByte()); // extended key submessage
+        assertEquals(1, encoded.readUnsignedShort()); // down=1
+        assertEquals(0x0061, encoded.readInt()); // keysym
+        assertEquals(0x001E, encoded.readInt()); // XT keycode
+      } finally {
+        encoded.release();
+      }
+    } finally {
+      channel.finishAndReleaseAll();
+    }
+  }
+
+  @Test
+  void appleDhEncryptsAndDecryptsCredentialsRoundTrip() throws Exception {
+    // Use a 128-byte prime & server DH keypair
+    byte[] primeBytes = new byte[128];
+    java.math.BigInteger prime =
+        java.math.BigInteger.probablePrime(1024, new java.security.SecureRandom());
+    byte[] pRaw = prime.toByteArray();
+    System.arraycopy(pRaw, pRaw.length - 128, primeBytes, 0, 128);
+
+    int generator = 2;
+    java.math.BigInteger serverPriv =
+        new java.math.BigInteger(512, new java.security.SecureRandom());
+    java.math.BigInteger serverPub =
+        java.math.BigInteger.valueOf(generator).modPow(serverPriv, prime);
+    byte[] serverPubBytes = new byte[128];
+    byte[] spRaw = serverPub.toByteArray();
+    int copyLen = Math.min(spRaw.length, 128);
+    System.arraycopy(spRaw, spRaw.length - copyLen, serverPubBytes, 128 - copyLen, copyLen);
+
+    byte[] response =
+        org.jfxvnc.net.rfb.codec.security.ard.AppleDhSecurityEncoder.encryptCredentials(
+            generator, 128, primeBytes, serverPubBytes, "macuser", "s3cr3t!".toCharArray());
+    assertEquals(256, response.length);
+
+    byte[] ciphertext = java.util.Arrays.copyOfRange(response, 0, 128);
+    byte[] clientPubBytes = java.util.Arrays.copyOfRange(response, 128, 256);
+
+    // Server derives the same shared secret & AES-128-ECB key
+    java.math.BigInteger clientPub = new java.math.BigInteger(1, clientPubBytes);
+    java.math.BigInteger shared = clientPub.modPow(serverPriv, prime);
+    byte[] sharedPadded = new byte[128];
+    byte[] sRaw = shared.toByteArray();
+    int sCopy = Math.min(sRaw.length, 128);
+    System.arraycopy(sRaw, sRaw.length - sCopy, sharedPadded, 128 - sCopy, sCopy);
+
+    byte[] aesKey = java.security.MessageDigest.getInstance("MD5").digest(sharedPadded);
+    javax.crypto.Cipher dec = javax.crypto.Cipher.getInstance("AES/ECB/NoPadding");
+    dec.init(javax.crypto.Cipher.DECRYPT_MODE, new javax.crypto.spec.SecretKeySpec(aesKey, "AES"));
+    byte[] plain = dec.doFinal(ciphertext);
+
+    // Verify NUL-terminated username in [0..63] and password in [64..127]
+    int uEnd = 0;
+    while (uEnd < 64 && plain[uEnd] != 0) uEnd++;
+    int pEnd = 64;
+    while (pEnd < 128 && plain[pEnd] != 0) pEnd++;
+    assertEquals("macuser", new String(plain, 0, uEnd, StandardCharsets.UTF_8));
+    assertEquals("s3cr3t!", new String(plain, 64, pEnd - 64, StandardCharsets.UTF_8));
+  }
+
   private static RenderProtocol recordingRender(AtomicReference<ProtocolState> lastState) {
     return new RenderProtocol() {
       @Override

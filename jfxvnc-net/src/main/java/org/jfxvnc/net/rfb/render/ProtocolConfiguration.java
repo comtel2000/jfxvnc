@@ -174,6 +174,18 @@ public interface ProtocolConfiguration {
 
   default void setExtendedClipboard(boolean extendedClipboard) {}
 
+  default boolean isDesktopName() {
+    return true;
+  }
+
+  default void setDesktopName(boolean desktopName) {}
+
+  default boolean isQemuExtendedKeyEvent() {
+    return true;
+  }
+
+  default void setQemuExtendedKeyEvent(boolean qemuExtendedKeyEvent) {}
+
   default boolean isTightEnc() {
     return true;
   }

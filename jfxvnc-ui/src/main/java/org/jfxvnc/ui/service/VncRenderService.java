@@ -169,6 +169,8 @@ public class VncRenderService implements RenderProtocol {
       case BellEvent ignored -> bell.set(!bell.get());
       case ServerCutTextEvent(String text) -> serverCutText.set(text);
       case ColourMapEvent colourMap -> colourMapEvent.set(colourMap);
+      case org.jfxvnc.net.rfb.codec.decoder.DesktopNameEvent(String name) ->
+          logger.debug("desktop name updated: {}", name);
       default -> logger.warn("not handled event: {}", event);
     }
   }

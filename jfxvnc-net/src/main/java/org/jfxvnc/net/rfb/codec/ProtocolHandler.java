@@ -187,7 +187,9 @@ public class ProtocolHandler extends ChannelInboundHandlerAdapter {
                   case HEXTILE -> config.isHextileEnc();
                   case ZRLE -> config.isZrleEnc();
                   case RAW -> config.isRawEnc();
-                  case CURSOR -> config.isClientCursor();
+                  case CURSOR, CURSOR_WITH_ALPHA -> config.isClientCursor();
+                  case DESKTOP_NAME -> config.isDesktopName();
+                  case QEMU_EXTENDED_KEY_EVENT -> config.isQemuExtendedKeyEvent();
                   case DESKTOP_SIZE -> config.isDesktopSize();
                   case LAST_RECT -> config.isLastRect();
                   case EXTENDED_DESKTOP_SIZE -> config.isExtendedDesktopSize();
@@ -239,6 +241,8 @@ public class ProtocolHandler extends ChannelInboundHandlerAdapter {
     logger.trace("user event: {}", evt);
     if (evt == ExtendedClipboard.CAPS_NEGOTIATED) {
       this.extendedClipboardEnabled = true;
+    } else if (evt == org.jfxvnc.net.rfb.codec.encoder.QemuExtendedKeyEvent.SUPPORTED) {
+      logger.debug("Server confirmed QEMU Extended Key Event (-258) support");
     } else if (evt == EndOfContinuousUpdatesDecoder.CONTINUOUS_UPDATES_SUPPORTED) {
       if (config.isContinuousUpdates() && !continuousUpdatesActive && fbWidth > 0 && fbHeight > 0) {
         this.continuousUpdatesActive = true;

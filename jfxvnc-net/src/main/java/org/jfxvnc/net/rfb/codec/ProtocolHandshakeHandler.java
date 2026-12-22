@@ -169,7 +169,11 @@ public class ProtocolHandshakeHandler extends ChannelInboundHandlerAdapter {
     }
     if (requested == null || requested == SecurityType.AUTO) {
       SecurityType[] preferred = {
-        SecurityType.VeNCrypt, SecurityType.Tight, SecurityType.VNC_Auth, SecurityType.NONE
+        SecurityType.VeNCrypt,
+        SecurityType.APPLE_DH,
+        SecurityType.Tight,
+        SecurityType.VNC_Auth,
+        SecurityType.NONE
       };
       for (SecurityType candidate : preferred) {
         if (Arrays.stream(offered).anyMatch(t -> t == candidate)) {

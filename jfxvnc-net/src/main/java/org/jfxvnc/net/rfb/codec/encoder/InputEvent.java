@@ -7,4 +7,5 @@ public sealed interface InputEvent
         FenceEvent,
         KeyButtonEvent,
         PointerEvent,
+        QemuExtendedKeyEvent,
         SetDesktopSizeEvent {}
