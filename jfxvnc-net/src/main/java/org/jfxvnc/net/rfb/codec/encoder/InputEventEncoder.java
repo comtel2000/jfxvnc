@@ -79,6 +79,12 @@ public final class InputEventEncoder extends MessageToByteEncoder<InputEvent> {
           out.writeBytes(payload, 0, len);
         }
       }
+      case XvpClientEvent(int version, int code) -> {
+        out.writeByte(ClientEventType.CD_XVP);
+        out.writeZero(1);
+        out.writeByte(version);
+        out.writeByte(code);
+      }
     }
   }
 }

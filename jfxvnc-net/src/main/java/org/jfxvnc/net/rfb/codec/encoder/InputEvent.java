@@ -8,4 +8,5 @@ public sealed interface InputEvent
         KeyButtonEvent,
         PointerEvent,
         QemuExtendedKeyEvent,
-        SetDesktopSizeEvent {}
+        SetDesktopSizeEvent,
+        XvpClientEvent {}

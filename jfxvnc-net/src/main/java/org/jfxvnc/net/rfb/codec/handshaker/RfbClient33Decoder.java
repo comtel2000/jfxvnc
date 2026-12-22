@@ -41,6 +41,17 @@ class RfbClient33Decoder extends ReplayingDecoder<RfbClient33Decoder.State>
     switch (state()) {
       case SEC_TYPES:
         int type = in.readInt();
+        if (type == 0) {
+          int reasonLen = in.readInt();
+          if (reasonLen > 0) {
+            byte[] reason = new byte[reasonLen];
+            in.readBytes(reason);
+            ctx.fireExceptionCaught(new ProtocolException(new String(reason, ASCII).trim()));
+          } else {
+            ctx.fireExceptionCaught(new ProtocolException(VncErrorCode.PROTOCOL_DECODE_ERROR));
+          }
+          return;
+        }
         SecurityType securityType = SecurityType.valueOf(type);
         logger.debug("supported security type: {}", securityType);
         checkpoint(securityType == SecurityType.VNC_Auth ? State.VNC_AUTH : State.SERVER_INIT);

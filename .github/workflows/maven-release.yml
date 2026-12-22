@@ -6,6 +6,8 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 jobs:
   publish-artifact:
@@ -40,3 +42,12 @@ jobs:
           MAVEN_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
           MAVEN_CENTRAL_TOKEN: ${{ secrets.MAVEN_CENTRAL_TOKEN }}
           MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+      - name: Upload SBOM to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.ref_name }}" target/bom.json target/bom.xml --clobber
+      - name: Attest SBOM
+        uses: actions/attest-sbom@v2
+        with:
+          subject-path: jfxvnc-app/target/jfxvnc-app-*-shaded.jar
+          sbom-path: target/bom.json

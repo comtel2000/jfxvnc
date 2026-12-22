@@ -102,13 +102,17 @@ public class ProtocolHandshakeHandler extends ChannelInboundHandlerAdapter {
     if (selectedType == SecurityType.NONE) {
       logger.debug("none security type available");
       ctx.writeAndFlush(ctx.alloc().buffer(1, 1).writeByte(selectedType.getType()));
+      ctx.pipeline().fireUserEventTriggered(SecurityType.NONE);
+      if (handshaker != null && ProtocolVersion.RFB_3_7.equals(handshaker.getVersion())) {
+        ctx.writeAndFlush(new SharedEvent(config.isShared()));
+      }
       ctx.pipeline().fireUserEventTriggered(ProtocolState.SECURITY_COMPLETE);
       return;
     }
 
     RfbSecurityHandshakerFactory secFactory = new RfbSecurityHandshakerFactory();
 
-    secHandshaker = secFactory.newRfbSecurityHandshaker(selectedType);
+    secHandshaker = secFactory.newRfbSecurityHandshaker(selectedType, config);
     if (secHandshaker == null) {
       ctx.fireExceptionCaught(
           new AuthenticationException(VncErrorCode.AUTH_TYPE_NOT_IMPLEMENTED, selectedType));
@@ -170,6 +174,7 @@ public class ProtocolHandshakeHandler extends ChannelInboundHandlerAdapter {
     if (requested == null || requested == SecurityType.AUTO) {
       SecurityType[] preferred = {
         SecurityType.VeNCrypt,
+        SecurityType.TLS,
         SecurityType.APPLE_DH,
         SecurityType.Tight,
         SecurityType.VNC_Auth,

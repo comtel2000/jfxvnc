@@ -17,8 +17,15 @@ import org.jfxvnc.net.rfb.VncConnection;
 import org.jfxvnc.net.rfb.codec.ProtocolState;
 import org.jfxvnc.net.rfb.codec.decoder.BellEvent;
 import org.jfxvnc.net.rfb.codec.decoder.ColourMapEvent;
+import org.jfxvnc.net.rfb.codec.decoder.DesktopNameEvent;
+import org.jfxvnc.net.rfb.codec.decoder.ExtendedClipboardRequestEvent;
+import org.jfxvnc.net.rfb.codec.decoder.ExtendedDesktopSizeEvent;
+import org.jfxvnc.net.rfb.codec.decoder.PointerPosEvent;
+import org.jfxvnc.net.rfb.codec.decoder.QemuLedStateEvent;
+import org.jfxvnc.net.rfb.codec.decoder.QemuPointerMotionChangeEvent;
 import org.jfxvnc.net.rfb.codec.decoder.ServerCutTextEvent;
 import org.jfxvnc.net.rfb.codec.decoder.ServerDecoderEvent;
+import org.jfxvnc.net.rfb.codec.decoder.XvpEvent;
 import org.jfxvnc.net.rfb.codec.encoder.InputEventListener;
 import org.jfxvnc.net.rfb.render.ConnectInfoEvent;
 import org.jfxvnc.net.rfb.render.RenderCallback;
@@ -169,8 +176,30 @@ public class VncRenderService implements RenderProtocol {
       case BellEvent ignored -> bell.set(!bell.get());
       case ServerCutTextEvent(String text) -> serverCutText.set(text);
       case ColourMapEvent colourMap -> colourMapEvent.set(colourMap);
-      case org.jfxvnc.net.rfb.codec.decoder.DesktopNameEvent(String name) ->
-          logger.debug("desktop name updated: {}", name);
+      case DesktopNameEvent(String name) -> logger.debug("desktop name updated: {}", name);
+      case PointerPosEvent(int x, int y) -> logger.trace("pointer position: ({}, {})", x, y);
+      case ExtendedDesktopSizeEvent ext ->
+          logger.debug(
+              "extended desktop size: {}x{} reason={} status={} screens={}",
+              ext.width(),
+              ext.height(),
+              ext.reason(),
+              ext.status(),
+              ext.screens().size());
+      case QemuLedStateEvent led ->
+          logger.debug(
+              "LED state: caps={} num={} scroll={}",
+              led.isCapsLock(),
+              led.isNumLock(),
+              led.isScrollLock());
+      case QemuPointerMotionChangeEvent motion ->
+          logger.debug("pointer motion mode: {}", motion.relative() ? "relative" : "absolute");
+      case ExtendedClipboardRequestEvent req ->
+          logger.debug(
+              "extended clipboard {}: formats=0x{}",
+              req.isPeek() ? "peek" : "request",
+              Integer.toHexString(req.formats()));
+      case XvpEvent xvp -> logger.debug("xvp event: version={} code={}", xvp.version(), xvp.code());
       default -> logger.warn("not handled event: {}", event);
     }
   }

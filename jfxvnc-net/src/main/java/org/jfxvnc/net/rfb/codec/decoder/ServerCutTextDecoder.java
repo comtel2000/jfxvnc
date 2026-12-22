@@ -75,6 +75,15 @@ class ServerCutTextDecoder implements FrameDecoder {
         && dataLen > 0) {
       String text = ExtendedClipboard.decodeProvideText(data);
       out.add(new ServerCutTextEvent(text));
+      return true;
+    }
+
+    if ((flags & ExtendedClipboard.ACTION_REQUEST) != 0
+        || (flags & ExtendedClipboard.ACTION_PEEK) != 0) {
+      boolean isPeek = (flags & ExtendedClipboard.ACTION_PEEK) != 0;
+      int formats = flags & 0x00FFFFFF;
+      out.add(new ExtendedClipboardRequestEvent(flags, formats, isPeek));
+      return true;
     }
     return true;
   }

@@ -15,8 +15,8 @@ JFX VNC 2.0 is a lightweight, high-performance Java 21 VNC/RFB remote desktop cl
 - **Modern dark theme for `jfxvnc-app`** — Updated the standalone OpenJFX desktop viewer to a dark layout theme with lightweight constructor-injected FXML views.
 
 ### Protocol, Encodings & Performance
-- **New encodings & TightVNC/RFB extensions** — Added **Tight** (`TightRectDecoder` supporting `FILL`, in-memory reused `ImageReader` `JPEG`, and `BASIC` with 4 persistent zlib streams + `COPY`/`PALETTE`/`GRADIENT`, configurable JPEG quality & compression level), **ZRLE** (`ZrleRectDecoder`), **RRE** (`RreRectDecoder`), **CursorWithAlpha** (`-314`), **DesktopName** (`-307`), **QEMU Extended Key Event** (`-258`), **LastRect** (`-224`), **ContinuousUpdates** (`-313` / `150`), **Fence** (`-312` / `248`), **ExtendedDesktopSize** (`-308` / `SetDesktopSize` `251`), **Extended Clipboard** (`UTF-8`), fixed **16bpp (`RGB_555` / `RGB_565`)** pixel decoding, and added configurable frame-rate pacing (`targetFps`) and live connection stats (`VncStats`).
-- **Modern security & i18n error handling** — Added `SecurityType.AUTO` negotiation, **VeNCrypt 0.2** (`19`, TLS/X509/Plain), **Apple Diffie-Hellman** (`30`, macOS Screen Sharing / ARD), **Tight** (`16`, `NONE`/`VNC_Auth` + Tight extended `ServerInit`, with a clear error when TightVNC 4 offers only unsupported SRP-6a `1133`), lazy `Supplier<char[]> passwordProvider` (with automatic `char[]`/key zeroing in security encoders) plus `passwordSupplier`/`usernameSupplier` hooks, and a typed `VncException` hierarchy with 8-language i18n (`en`, `de`, `es`, `fr`, `it`, `ja`, `pt`, `zh`).
+- **New encodings & TightVNC/RFB extensions** — Added **Tight** (`TightRectDecoder` supporting `FILL`, in-memory reused `ImageReader` `JPEG`, and `BASIC` with 4 persistent zlib streams + `COPY`/`PALETTE`/`GRADIENT`, configurable JPEG quality, TurboVNC fine-grained quality `-512..-412`, chroma subsampling `-768..-763`, and compression level), **ZRLE** (`ZrleRectDecoder`), **RRE** (`RreRectDecoder`), **CursorWithAlpha** (`-314`), **X Cursor** (`-240`), **PointerPos** (`-232`), **DesktopName** (`-307`), **QEMU Extended Key Event** (`-258`), **QEMU LED State** (`-261`), **QEMU Pointer Motion Change** (`-257`), **LastRect** (`-224`), **ContinuousUpdates** (`-313` / `150`), **Fence** (`-312` / `248`), **ExtendedDesktopSize** (`-308` with reason/status/screen layout / `SetDesktopSize` `251`), **xvp** (`-309` / `250`), **Extended Clipboard** (`UTF-8`, including `ACTION_REQUEST` / `ACTION_PEEK`), fixed **16bpp (`RGB_555` / `RGB_565`)** pixel decoding, and added configurable frame-rate pacing (`targetFps`) and live connection stats (`VncStats`).
+- **Modern security, TLS verification & i18n error handling** — Added `SecurityType.AUTO` negotiation, dedicated **RFB 3.7** handshake & **RFB 3.3** failure reason handling, **VeNCrypt 0.2** (`19`, TLS/X509/Plain), standalone RFB **TLS** (`18`), configurable TLS certificate verification (`verifyTlsCertificate` / custom `TrustManagerFactory`, see [docs/HOWTO-TLS.md](docs/HOWTO-TLS.md)), **Apple Diffie-Hellman** (`30`, macOS Screen Sharing / ARD), **Tight** (`16`, `NONE`/`VNC_Auth` + Tight extended `ServerInit`, with a clear error when TightVNC 4 offers only unsupported SRP-6a `1133`), lazy `Supplier<char[]> passwordProvider` (with automatic `char[]`/key zeroing in security encoders) plus `passwordSupplier`/`usernameSupplier` hooks, and a typed `VncException` hierarchy with 8-language i18n (`en`, `de`, `es`, `fr`, `it`, `ja`, `pt`, `zh`).
 - **Netty pipeline & UI rendering optimizations**:
   - Replaced three separate outbound input encoders (each allocating temporary `ByteBuf`s) with a single `@Sharable InputEventEncoder.INSTANCE` writing directly to `out`.
   - Converted `ProtocolHandler` to `ChannelInboundHandlerAdapter`, added pooled `ctx.alloc().buffer(...)` allocations, `WriteBufferWaterMark` backpressure, conditional `LoggingHandler`, shared `SslContext` with SNI, ordered `FBU_REQUEST` delivery after rects are flushed, and deterministic `Inflater`/`ImageReader`/`ByteBuf` cleanup via `FrameDecoder.close()` on channel teardown.
@@ -45,7 +45,7 @@ Measured with **JMH 1.37** (`-prof gc`, JDK 21) comparing legacy `ImageIO.read()
 
 ### Tooling, Testing & CI
 - **Developer workflow (`mise` + Spotless)** — Pinned Java 21 / Maven 3.9 in `mise.toml`, added Google Java Format enforcement via Spotless, local RFB 3.8 `MockVncServer` simulation (`mise run sim`), JMH benchmarks (`mise run bench`), and expanded JUnit 5 test coverage (`>82%` in `jfxvnc-net`).
-- **GitHub Actions & Maven Central** — Replaced legacy Travis CI with GitHub Actions workflows for CI, snapshot deployment, and Maven Central publishing (`central-publishing-maven-plugin`).
+- **GitHub Actions, SBOM & Maven Central** — Replaced legacy Travis CI with GitHub Actions workflows for CI, snapshot deployment, and Maven Central publishing (`central-publishing-maven-plugin`). Generates an aggregated **CycloneDX 1.6 SBOM** (`target/bom.json` and `target/bom.xml`, `mise run sbom`) during `package`, attaches it to Maven Central releases, and uploads + attests it on GitHub Releases (`actions/attest-sbom`).
 
 ## Modules
 - **`jfxvnc-net`** — Pure Java 21 RFB/VNC protocol codec and handler based on Netty (only Netty + SLF4J API)
@@ -57,8 +57,8 @@ Measured with **JMH 1.37** (`-prof gc`, JDK 21) comparing legacy `ImageIO.read()
 
 ## Supports
 - RFB 3.3 to 3.8 protocol
-- **Tight** (`FILL`, `JPEG`, `BASIC` with `COPY`/`PALETTE`/`GRADIENT`, JPEG quality & compression levels), **ZRLE**, **Hextile**, **CopyRect**, **RRE**, **Zlib**, **RAW**, **Cursor / CursorWithAlpha**, **DesktopName**, **QEMU Extended Key Event**, **LastRect**, **ContinuousUpdates**, **Fence**, and **DesktopSize / ExtendedDesktopSize** encodings
-- Security types: **AUTO**, **VeNCrypt 0.2 (19)** (TLS/X509/Plain), **Apple Diffie-Hellman (30)** (macOS Screen Sharing / ARD), **Tight (16)** (`NONE` & `VNC_Auth`), **VNC Auth**, **NONE**, and SSL/TLS (note: TightVNC 4's proprietary SRP-6a `1133` is not supported — enable legacy VNC authentication on the server)
+- **Tight** (`FILL`, `JPEG`, `BASIC` with `COPY`/`PALETTE`/`GRADIENT`, JPEG quality, TurboVNC fine-grained quality & chroma subsampling, compression levels), **ZRLE**, **Hextile**, **CopyRect**, **RRE**, **Zlib**, **RAW**, **Cursor / CursorWithAlpha / X Cursor**, **PointerPos**, **DesktopName**, **QEMU Extended Key Event / LED State / Pointer Motion Change**, **LastRect**, **ContinuousUpdates**, **Fence**, **xvp**, and **DesktopSize / ExtendedDesktopSize** encodings
+- Security types: **AUTO**, **VeNCrypt 0.2 (19)** (TLS/X509/Plain), standalone **TLS (18)**, **Apple Diffie-Hellman (30)** (macOS Screen Sharing / ARD), **Tight (16)** (`NONE` & `VNC_Auth`), **VNC Auth**, **NONE**, and SSL/TLS with optional certificate verification ([docs/HOWTO-TLS.md](docs/HOWTO-TLS.md); note: TightVNC 4's proprietary SRP-6a `1133` is not supported — enable legacy VNC authentication on the server)
 - 8bpp indexed, **16bpp (RGB555/RGB565)**, and 24bpp true color pixel formats
 - Configurable frame-rate pacing (`targetFps`) and coalesced dirty-region rendering (`VncFramebuffer` + incremental `VolatileImage` uploads in Swing; coalesced rect batching in OpenJFX)
 - Server/Client clipboard transfer including **Extended Clipboard (UTF-8)** (OpenJFX & Swing)
@@ -85,7 +85,8 @@ mise run bench      # Run JMH 1.x vs 2.x codec and pipeline benchmarks (-prof gc
 mise run bench-jpeg # Run JMH Tight JPEG decoder benchmark (ImageIO vs libjpeg-turbo)
 mise run run        # Build and launch the OpenJFX VNC viewer
 mise run run-swing  # Launch the pure Java Swing VNC demo viewer
-mise run verify     # Clean, test, and package all modules
+mise run sbom       # Generate CycloneDX 1.6 SBOM (target/bom.json & target/bom.xml)
+mise run verify     # Clean, test, package, and generate SBOM for all modules
 ```
 
 ### Directly with Maven

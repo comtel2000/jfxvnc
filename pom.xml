@@ -61,6 +61,7 @@
 		<javafx-maven-plugin.version>0.0.8</javafx-maven-plugin.version>
 		<jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
 		<spotless-maven-plugin.version>3.12.0</spotless-maven-plugin.version>
+		<cyclonedx-maven-plugin.version>2.9.0</cyclonedx-maven-plugin.version>
 		<exec-maven-plugin.version>3.8.0</exec-maven-plugin.version>
 		<central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
 	</properties>
@@ -242,6 +243,34 @@
 						</java>
 					</configuration>
 				</plugin>
+				<plugin>
+					<groupId>org.cyclonedx</groupId>
+					<artifactId>cyclonedx-maven-plugin</artifactId>
+					<version>${cyclonedx-maven-plugin.version}</version>
+					<executions>
+						<execution>
+							<id>generate-sbom</id>
+							<phase>package</phase>
+							<goals>
+								<goal>makeAggregateBom</goal>
+							</goals>
+						</execution>
+					</executions>
+					<configuration>
+						<projectType>application</projectType>
+						<schemaVersion>1.6</schemaVersion>
+						<skipNotDeployed>false</skipNotDeployed>
+						<includeBomSerialNumber>true</includeBomSerialNumber>
+						<includeCompileScope>true</includeCompileScope>
+						<includeProvidedScope>true</includeProvidedScope>
+						<includeRuntimeScope>true</includeRuntimeScope>
+						<includeSystemScope>false</includeSystemScope>
+						<includeTestScope>false</includeTestScope>
+						<includeLicenseText>false</includeLicenseText>
+						<outputFormat>all</outputFormat>
+						<outputName>bom</outputName>
+					</configuration>
+				</plugin>
 			</plugins>
 		</pluginManagement>
 		<plugins>
@@ -252,6 +281,11 @@
 			<plugin>
 				<groupId>com.diffplug.spotless</groupId>
 				<artifactId>spotless-maven-plugin</artifactId>
+			</plugin>
+			<plugin>
+				<groupId>org.cyclonedx</groupId>
+				<artifactId>cyclonedx-maven-plugin</artifactId>
+				<inherited>false</inherited>
 			</plugin>
 			<plugin>
 				<groupId>org.sonatype.central</groupId>

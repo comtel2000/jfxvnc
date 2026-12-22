@@ -187,12 +187,16 @@ public class ProtocolHandler extends ChannelInboundHandlerAdapter {
                   case HEXTILE -> config.isHextileEnc();
                   case ZRLE -> config.isZrleEnc();
                   case RAW -> config.isRawEnc();
-                  case CURSOR, CURSOR_WITH_ALPHA -> config.isClientCursor();
+                  case CURSOR, CURSOR_WITH_ALPHA, X_CURSOR -> config.isClientCursor();
+                  case POINTER_POS -> config.isPointerPos();
                   case DESKTOP_NAME -> config.isDesktopName();
                   case QEMU_EXTENDED_KEY_EVENT -> config.isQemuExtendedKeyEvent();
+                  case QEMU_LED_STATE -> config.isQemuLedState();
+                  case QEMU_POINTER_MOTION_CHANGE -> config.isQemuPointerMotionChange();
                   case DESKTOP_SIZE -> config.isDesktopSize();
                   case LAST_RECT -> config.isLastRect();
                   case EXTENDED_DESKTOP_SIZE -> config.isExtendedDesktopSize();
+                  case XVP -> config.isXvp();
                   case FENCE, CONTINUOUS_UPDATES -> config.isContinuousUpdates();
                   case EXTENDED_CLIPBOARD -> config.isExtendedClipboard();
                   case ZLIB -> config.isZlibEnc();
@@ -200,13 +204,18 @@ public class ProtocolHandler extends ChannelInboundHandlerAdapter {
                 })
             .toArray(Encoding[]::new);
 
-    List<Integer> extraCodes = new ArrayList<>(2);
+    List<Integer> extraCodes = new ArrayList<>(4);
     if (config.isTightEnc()) {
       if (config.getTightCompressionLevel() >= 0) {
         extraCodes.add(Encoding.compressionLevel(config.getTightCompressionLevel()));
       }
-      if (config.getTightJpegQuality() >= 0) {
+      if (config.getFineGrainedJpegQuality() >= 0) {
+        extraCodes.add(Encoding.fineGrainedJpegQuality(config.getFineGrainedJpegQuality()));
+      } else if (config.getTightJpegQuality() >= 0) {
         extraCodes.add(Encoding.jpegQualityLevel(config.getTightJpegQuality()));
+      }
+      if (config.getTightSubsampling() != 0) {
+        extraCodes.add(Encoding.subsamplingLevel(config.getTightSubsampling()));
       }
     }
     int[] extra = extraCodes.stream().mapToInt(Integer::intValue).toArray();

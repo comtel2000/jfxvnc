@@ -22,6 +22,8 @@ public class DefaultProtocolConfiguration implements ProtocolConfiguration {
   private volatile Supplier<char[]> passwordProvider;
   private volatile boolean shared = true;
   private volatile boolean ssl = false;
+  private volatile boolean verifyTlsCertificate = false;
+  private volatile javax.net.ssl.TrustManagerFactory trustManagerFactory;
 
   private volatile boolean rawEnc = true;
   private volatile boolean copyRectEnc = true;
@@ -31,6 +33,8 @@ public class DefaultProtocolConfiguration implements ProtocolConfiguration {
   private volatile boolean tightEnc = true;
   private volatile int tightJpegQuality = 6;
   private volatile int tightCompressionLevel = 6;
+  private volatile int fineGrainedJpegQuality = -1;
+  private volatile int tightSubsampling = 0;
   private volatile boolean lastRect = true;
   private volatile boolean continuousUpdates = true;
   private volatile boolean zlibEnc = false;
@@ -38,6 +42,10 @@ public class DefaultProtocolConfiguration implements ProtocolConfiguration {
   private volatile boolean desktopSize = true;
   private volatile boolean extendedDesktopSize = true;
   private volatile boolean extendedClipboard = true;
+  private volatile boolean qemuLedState = true;
+  private volatile boolean qemuPointerMotionChange = true;
+  private volatile boolean pointerPos = true;
+  private volatile boolean xvp = true;
   private volatile int targetFps = 0;
 
   @Override
@@ -128,6 +136,26 @@ public class DefaultProtocolConfiguration implements ProtocolConfiguration {
   @Override
   public void setSsl(boolean ssl) {
     this.ssl = ssl;
+  }
+
+  @Override
+  public boolean isVerifyTlsCertificate() {
+    return verifyTlsCertificate;
+  }
+
+  @Override
+  public void setVerifyTlsCertificate(boolean verifyTlsCertificate) {
+    this.verifyTlsCertificate = verifyTlsCertificate;
+  }
+
+  @Override
+  public javax.net.ssl.TrustManagerFactory getTrustManagerFactory() {
+    return trustManagerFactory;
+  }
+
+  @Override
+  public void setTrustManagerFactory(javax.net.ssl.TrustManagerFactory trustManagerFactory) {
+    this.trustManagerFactory = trustManagerFactory;
   }
 
   @Override
@@ -289,6 +317,66 @@ public class DefaultProtocolConfiguration implements ProtocolConfiguration {
   public void setTightCompressionLevel(int tightCompressionLevel) {
     this.tightCompressionLevel =
         tightCompressionLevel < 0 ? -1 : Math.clamp(tightCompressionLevel, 0, 9);
+  }
+
+  @Override
+  public int getFineGrainedJpegQuality() {
+    return fineGrainedJpegQuality;
+  }
+
+  @Override
+  public void setFineGrainedJpegQuality(int quality) {
+    this.fineGrainedJpegQuality = quality < 0 ? -1 : Math.clamp(quality, 0, 100);
+  }
+
+  @Override
+  public int getTightSubsampling() {
+    return tightSubsampling;
+  }
+
+  @Override
+  public void setTightSubsampling(int subsamplingCode) {
+    this.tightSubsampling = subsamplingCode;
+  }
+
+  @Override
+  public boolean isQemuLedState() {
+    return qemuLedState;
+  }
+
+  @Override
+  public void setQemuLedState(boolean qemuLedState) {
+    this.qemuLedState = qemuLedState;
+  }
+
+  @Override
+  public boolean isQemuPointerMotionChange() {
+    return qemuPointerMotionChange;
+  }
+
+  @Override
+  public void setQemuPointerMotionChange(boolean qemuPointerMotionChange) {
+    this.qemuPointerMotionChange = qemuPointerMotionChange;
+  }
+
+  @Override
+  public boolean isPointerPos() {
+    return pointerPos;
+  }
+
+  @Override
+  public void setPointerPos(boolean pointerPos) {
+    this.pointerPos = pointerPos;
+  }
+
+  @Override
+  public boolean isXvp() {
+    return xvp;
+  }
+
+  @Override
+  public void setXvp(boolean xvp) {
+    this.xvp = xvp;
   }
 
   @Override

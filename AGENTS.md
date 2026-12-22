@@ -51,7 +51,8 @@ mise run sim-test       # Run only the end-to-end RFB 3.8 loopback simulation te
 mise run sim            # Start local Netty RFB 3.8 mock server on 127.0.0.1:5900 (Security: NONE)
 mise run format         # Format all Java files with Spotless (Google Java Format)
 mise run format-check   # Verify formatting without modifying files
-mise run verify         # Full clean + test + package build
+mise run sbom           # Generate CycloneDX 1.6 SBOM (target/bom.json and target/bom.xml)
+mise run verify         # Full clean + test + package + SBOM build
 mise run run            # Build and launch the standalone OpenJFX viewer
 mise run run-swing      # Launch the pure Java Swing demo viewer
 ```

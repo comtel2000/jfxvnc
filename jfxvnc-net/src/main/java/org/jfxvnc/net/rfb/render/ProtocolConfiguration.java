@@ -118,6 +118,24 @@ public interface ProtocolConfiguration {
 
   void setSsl(boolean ssl);
 
+  /**
+   * Whether TLS connections (direct SSL, VeNCrypt TLS/X509, and RFB TLS type 18) verify server
+   * certificates against the system trust store or {@link #getTrustManagerFactory()}. Defaults to
+   * {@code false} for compatibility with self-signed VNC servers.
+   */
+  default boolean isVerifyTlsCertificate() {
+    return false;
+  }
+
+  default void setVerifyTlsCertificate(boolean verify) {}
+
+  /** Optional custom {@link javax.net.ssl.TrustManagerFactory} for TLS certificate verification. */
+  default javax.net.ssl.TrustManagerFactory getTrustManagerFactory() {
+    return null;
+  }
+
+  default void setTrustManagerFactory(javax.net.ssl.TrustManagerFactory trustManagerFactory) {}
+
   SecurityType getSecurity();
 
   void setSecurity(SecurityType security);
@@ -186,6 +204,30 @@ public interface ProtocolConfiguration {
 
   default void setQemuExtendedKeyEvent(boolean qemuExtendedKeyEvent) {}
 
+  default boolean isQemuLedState() {
+    return true;
+  }
+
+  default void setQemuLedState(boolean qemuLedState) {}
+
+  default boolean isQemuPointerMotionChange() {
+    return true;
+  }
+
+  default void setQemuPointerMotionChange(boolean qemuPointerMotionChange) {}
+
+  default boolean isPointerPos() {
+    return true;
+  }
+
+  default void setPointerPos(boolean pointerPos) {}
+
+  default boolean isXvp() {
+    return true;
+  }
+
+  default void setXvp(boolean xvp) {}
+
   default boolean isTightEnc() {
     return true;
   }
@@ -198,6 +240,26 @@ public interface ProtocolConfiguration {
   }
 
   default void setTightJpegQuality(int quality) {}
+
+  /**
+   * TurboVNC fine-grained JPEG quality level ({@code 0..100}), or {@code -1} to omit. When set,
+   * emits the {@code -512..-412} pseudo-encoding.
+   */
+  default int getFineGrainedJpegQuality() {
+    return -1;
+  }
+
+  default void setFineGrainedJpegQuality(int quality) {}
+
+  /**
+   * TurboVNC chroma subsampling pseudo-encoding code ({@code -768..-763}, e.g. {@link
+   * org.jfxvnc.net.rfb.codec.Encoding#SUBSAMPLING_444}), or {@code 0} to omit.
+   */
+  default int getTightSubsampling() {
+    return 0;
+  }
+
+  default void setTightSubsampling(int subsamplingCode) {}
 
   /** Tight compression level ({@code 0..9}), or {@code -1} to omit. */
   default int getTightCompressionLevel() {

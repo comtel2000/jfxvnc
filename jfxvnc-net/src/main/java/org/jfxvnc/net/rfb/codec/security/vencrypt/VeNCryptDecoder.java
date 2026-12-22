@@ -4,16 +4,14 @@ import io.netty.buffer.ByteBuf;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelPipeline;
 import io.netty.handler.codec.ReplayingDecoder;
-import io.netty.handler.ssl.SslContext;
-import io.netty.handler.ssl.SslContextBuilder;
-import io.netty.handler.ssl.SslHandler;
-import io.netty.handler.ssl.util.InsecureTrustManagerFactory;
 import java.util.ArrayList;
 import java.util.List;
 import javax.net.ssl.SSLException;
 import org.jfxvnc.net.rfb.codec.security.RfbSecurityDecoder;
+import org.jfxvnc.net.rfb.codec.security.TlsContextSupport;
 import org.jfxvnc.net.rfb.exception.AuthenticationException;
 import org.jfxvnc.net.rfb.exception.VncErrorCode;
+import org.jfxvnc.net.rfb.render.ProtocolConfiguration;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -39,10 +37,16 @@ public class VeNCryptDecoder extends ReplayingDecoder<VeNCryptDecoder.State>
     VNC_CHALLENGE
   }
 
+  private final ProtocolConfiguration config;
   private VeNCryptSubType chosenSubType = VeNCryptSubType.UNKNOWN;
 
   public VeNCryptDecoder() {
+    this(null);
+  }
+
+  public VeNCryptDecoder(ProtocolConfiguration config) {
     super(State.VERSION);
+    this.config = config;
   }
 
   @Override
@@ -118,13 +122,7 @@ public class VeNCryptDecoder extends ReplayingDecoder<VeNCryptDecoder.State>
     return VeNCryptSubType.UNKNOWN;
   }
 
-  private static void installTlsHandler(ChannelHandlerContext ctx) throws SSLException {
-    ChannelPipeline p = ctx.pipeline();
-    if (p.get(SslHandler.class) != null) {
-      return;
-    }
-    SslContext sslCtx =
-        SslContextBuilder.forClient().trustManager(InsecureTrustManagerFactory.INSTANCE).build();
-    p.addFirst("rfb-vencrypt-ssl", sslCtx.newHandler(ctx.alloc()));
+  private void installTlsHandler(ChannelHandlerContext ctx) throws SSLException {
+    TlsContextSupport.installTlsIfAbsent(ctx, "rfb-vencrypt-ssl", config);
   }
 }

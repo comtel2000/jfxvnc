@@ -71,13 +71,23 @@ public enum Encoding {
 
   LAST_RECT(-224),
 
+  POINTER_POS(-232),
+
   CURSOR(-239),
 
+  X_CURSOR(-240),
+
+  QEMU_POINTER_MOTION_CHANGE(-257),
+
   QEMU_EXTENDED_KEY_EVENT(-258),
+
+  QEMU_LED_STATE(-261),
 
   DESKTOP_NAME(-307),
 
   EXTENDED_DESKTOP_SIZE(-308),
+
+  XVP(-309),
 
   FENCE(-312),
 
@@ -86,6 +96,24 @@ public enum Encoding {
   CURSOR_WITH_ALPHA(-314),
 
   EXTENDED_CLIPBOARD(0xC0A1E5CE);
+
+  /** TurboVNC chroma subsampling pseudo-encoding: 4:4:4 (no subsampling). */
+  public static final int SUBSAMPLING_444 = -768;
+
+  /** TurboVNC chroma subsampling pseudo-encoding: 4:2:2 (2x horizontal). */
+  public static final int SUBSAMPLING_422 = -767;
+
+  /** TurboVNC chroma subsampling pseudo-encoding: 4:2:0 (2x horizontal &amp; vertical). */
+  public static final int SUBSAMPLING_420 = -766;
+
+  /** TurboVNC chroma subsampling pseudo-encoding: grayscale. */
+  public static final int SUBSAMPLING_GRAY = -765;
+
+  /** TurboVNC chroma subsampling pseudo-encoding: 4:1:1 (4x horizontal). */
+  public static final int SUBSAMPLING_411 = -764;
+
+  /** TurboVNC chroma subsampling pseudo-encoding: 4:4:0 (2x vertical). */
+  public static final int SUBSAMPLING_440 = -763;
 
   private static Logger logger = LoggerFactory.getLogger(Encoding.class);
 
@@ -119,5 +147,18 @@ public enum Encoding {
   /** TightVNC compression level pseudo-encoding ({@code -256} = fastest .. {@code -247} = best). */
   public static int compressionLevel(int level) {
     return -256 + Math.clamp(level, 0, 9);
+  }
+
+  /**
+   * TurboVNC fine-grained JPEG quality pseudo-encoding ({@code -512} = quality 0 .. {@code -412} =
+   * quality 100).
+   */
+  public static int fineGrainedJpegQuality(int quality) {
+    return -512 + Math.clamp(quality, 0, 100);
+  }
+
+  /** TurboVNC chroma subsampling pseudo-encoding ({@code -768} = 4:4:4 .. {@code -763} = 4:4:0). */
+  public static int subsamplingLevel(int code) {
+    return Math.clamp(code, SUBSAMPLING_444, SUBSAMPLING_440);
   }
 }

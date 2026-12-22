@@ -30,6 +30,7 @@ public class FrameDecoderHandler extends ByteToMessageDecoder {
     frameDecoder.put(ServerEvent.SERVER_CUT_TEXT, new ServerCutTextDecoder());
     frameDecoder.put(ServerEvent.END_OF_CONTINUOUS_UPDATES, new EndOfContinuousUpdatesDecoder());
     frameDecoder.put(ServerEvent.FENCE, new FenceDecoder());
+    frameDecoder.put(ServerEvent.CD_XVP, new XvpDecoder());
     frameDecoder.put(ServerEvent.FRAMEBUFFER_UPDATE, new FramebufferUpdateRectDecoder(pixelFormat));
   }
 

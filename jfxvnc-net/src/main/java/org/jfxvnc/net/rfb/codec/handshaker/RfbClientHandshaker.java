@@ -28,6 +28,10 @@ public abstract class RfbClientHandshaker {
     this.version = version;
   }
 
+  public ProtocolVersion getVersion() {
+    return version;
+  }
+
   public boolean isHandshakeComplete() {
     return handshakeComplete.get();
   }

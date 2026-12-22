@@ -12,6 +12,10 @@ public class RfbClientHandshakerFactory {
       return new RfbClient38Handshaker(version);
     }
 
+    if (version.equals(ProtocolVersion.RFB_3_7)) {
+      return new RfbClient37Handshaker(version);
+    }
+
     return new RfbClient33Handshaker(version);
   }
 }
