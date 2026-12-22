@@ -51,6 +51,33 @@ class UiInputHandlersTest {
   }
 
   @Test
+  void mousePressAndDragEmitSinglePointerEventEach() {
+    PointerEventHandler handler = new PointerEventHandler();
+    List<InputEvent> events = new ArrayList<>();
+    handler.setInputEventListener(events::add);
+    handler.enabledProperty().set(true);
+
+    Group target = new Group();
+    handler.register(target);
+
+    Event.fireEvent(target, mouseEvent(target, MouseEvent.MOUSE_PRESSED, 10, 20, true));
+    assertEquals(1, events.size(), "MOUSE_PRESSED must emit exactly one PointerEvent");
+    assertEquals(new PointerEvent((byte) 1, 10, 20), events.get(0));
+
+    events.clear();
+    Event.fireEvent(target, mouseEvent(target, MouseEvent.MOUSE_DRAGGED, 30, 40, true));
+    assertEquals(1, events.size(), "MOUSE_DRAGGED must emit exactly one PointerEvent");
+    assertEquals(new PointerEvent((byte) 1, 30, 40), events.get(0));
+
+    events.clear();
+    Event.fireEvent(target, mouseEvent(target, MouseEvent.MOUSE_RELEASED, 30, 40, false));
+    assertEquals(1, events.size(), "MOUSE_RELEASED must emit exactly one PointerEvent");
+    assertEquals(new PointerEvent((byte) 0, 30, 40), events.get(0));
+
+    handler.unregister(target);
+  }
+
+  @Test
   void numpadDigitsAreNotDuplicated() {
     KeyButtonEventHandler handler = new KeyButtonEventHandler();
     List<InputEvent> events = new ArrayList<>();
@@ -126,21 +153,30 @@ class UiInputHandlersTest {
   }
 
   private static MouseEvent mouseMoved(Object target, double x, double y) {
+    return mouseEvent(target, MouseEvent.MOUSE_MOVED, x, y, false);
+  }
+
+  private static MouseEvent mouseEvent(
+      Object target,
+      javafx.event.EventType<MouseEvent> type,
+      double x,
+      double y,
+      boolean primaryDown) {
     return new MouseEvent(
         target,
         null,
-        MouseEvent.MOUSE_MOVED,
+        type,
         x,
         y,
         x,
         y,
-        MouseButton.NONE,
-        0,
+        primaryDown ? MouseButton.PRIMARY : MouseButton.NONE,
+        primaryDown ? 1 : 0,
         false,
         false,
         false,
         false,
-        false,
+        primaryDown,
         false,
         false,
         false,

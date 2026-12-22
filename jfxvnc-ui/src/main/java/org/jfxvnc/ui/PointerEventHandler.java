@@ -91,10 +91,6 @@ public class PointerEventHandler implements KeyButtonMap {
       } else {
         buttonMask = 1;
       }
-      fire(new PointerEvent(buttonMask, xPosProperty.get(), yPosProperty.get()));
-    } else if (event.getEventType() == MouseEvent.MOUSE_RELEASED
-        || event.getEventType() == MouseEvent.MOUSE_MOVED) {
-      buttonMask = 0;
     }
 
     fire(new PointerEvent(buttonMask, xPosProperty.get(), yPosProperty.get()));

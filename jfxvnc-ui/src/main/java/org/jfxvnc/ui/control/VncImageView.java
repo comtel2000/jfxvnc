@@ -4,6 +4,7 @@ import java.nio.ByteBuffer;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
 import javafx.application.Platform;
@@ -54,7 +55,11 @@ public class VncImageView extends ImageView implements BiConsumer<ServerDecoderE
   private AtomicReference<PixelFormat<ByteBuffer>> pixelFormat =
       new AtomicReference<>(DEFAULT_PIXELFORMAT);
 
+  static final int MAX_PENDING_RECTS = 1024;
+  static final int MAX_RECTS_PER_PULSE = 256;
+
   private final ConcurrentLinkedQueue<ImageRect> pendingRects = new ConcurrentLinkedQueue<>();
+  private final AtomicInteger pendingCount = new AtomicInteger(0);
   private final AtomicBoolean drainScheduled = new AtomicBoolean(false);
 
   private SimpleDoubleProperty zoomLevel;
@@ -112,27 +117,68 @@ public class VncImageView extends ImageView implements BiConsumer<ServerDecoderE
       }
     }
     if (rect != null) {
-      pendingRects.offer(rect);
-      if (drainScheduled.compareAndSet(false, true)) {
-        Platform.runLater(this::drainPendingRects);
-      }
+      enqueueRect(rect);
     }
   }
 
-  private void drainPendingRects() {
+  void enqueueRect(ImageRect rect) {
+    if (rect instanceof DesktopSizeRect) {
+      // A desktop resize supersedes all previously queued rects
+      clearPendingRects();
+    } else {
+      while (pendingCount.get() >= MAX_PENDING_RECTS) {
+        ImageRect dropped = pendingRects.poll();
+        if (dropped == null) {
+          break;
+        }
+        pendingCount.decrementAndGet();
+        dropped.release();
+      }
+    }
+    pendingRects.offer(rect);
+    pendingCount.incrementAndGet();
+    if (drainScheduled.compareAndSet(false, true)) {
+      runOnFxThread(this::drainPendingRects);
+    }
+  }
+
+  void drainPendingRects() {
     drainScheduled.set(false);
+    int processed = 0;
     ImageRect rect;
-    while ((rect = pendingRects.poll()) != null) {
+    while (processed < MAX_RECTS_PER_PULSE && (rect = pendingRects.poll()) != null) {
+      pendingCount.decrementAndGet();
       render(rect);
+      processed++;
     }
     if (!pendingRects.isEmpty() && drainScheduled.compareAndSet(false, true)) {
-      Platform.runLater(this::drainPendingRects);
+      runOnFxThread(this::drainPendingRects);
+    }
+  }
+
+  private void clearPendingRects() {
+    ImageRect pending;
+    while ((pending = pendingRects.poll()) != null) {
+      pendingCount.decrementAndGet();
+      pending.release();
+    }
+  }
+
+  int pendingRectCount() {
+    return pendingCount.get();
+  }
+
+  private static void runOnFxThread(Runnable task) {
+    try {
+      Platform.runLater(task);
+    } catch (IllegalStateException ignored) {
+      // JavaFX toolkit not initialized (e.g. headless unit test)
     }
   }
 
   private void render(ImageRect rect) {
     try {
-      if (vncImage == null) {
+      if (vncImage == null && !(rect instanceof DesktopSizeRect)) {
         logger.error("canvas image has not been initialized");
         return;
       }
@@ -230,6 +276,7 @@ public class VncImageView extends ImageView implements BiConsumer<ServerDecoderE
           logger.debug("resize image: {}", desktopRect);
           vncImage = new WritableImage(desktopRect.width(), desktopRect.height());
           setImage(vncImage);
+          setFitHeight(vncImage.getHeight() * zoomLevelProperty().get());
         }
       }
     } catch (Exception e) {
@@ -291,10 +338,7 @@ public class VncImageView extends ImageView implements BiConsumer<ServerDecoderE
    */
   public void destroy() {
     unregisterInputEventListener();
-    ImageRect pending;
-    while ((pending = pendingRects.poll()) != null) {
-      pending.release();
-    }
+    clearPendingRects();
     remoteCursor = null;
     setCursor(Cursor.DEFAULT);
     vncImage = null;
