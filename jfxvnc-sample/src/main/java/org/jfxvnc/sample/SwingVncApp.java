@@ -148,6 +148,9 @@ public final class SwingVncApp {
   // Display & Encoding settings
   private JComboBox<PixelFormatOption> pixelFormatCombo;
   private JSpinner targetFpsSpinner;
+  private JCheckBox tightCheck;
+  private JSpinner tightJpegQualitySpinner;
+  private JSpinner tightCompressionSpinner;
   private JCheckBox zrleCheck;
   private JCheckBox hextileCheck;
   private JCheckBox copyRectCheck;
@@ -155,6 +158,8 @@ public final class SwingVncApp {
   private JCheckBox zlibCheck;
   private JCheckBox rawCheck;
   private JCheckBox desktopSizeCheck;
+  private JCheckBox lastRectCheck;
+  private JCheckBox continuousUpdatesCheck;
   private JCheckBox clientCursorCheck;
   private JCheckBox hideLocalCursorCheck;
 
@@ -363,7 +368,11 @@ public final class SwingVncApp {
     securityCombo =
         createComboBox(
             new SecurityType[] {
-              SecurityType.AUTO, SecurityType.VNC_Auth, SecurityType.VeNCrypt, SecurityType.NONE
+              SecurityType.AUTO,
+              SecurityType.Tight,
+              SecurityType.VNC_Auth,
+              SecurityType.VeNCrypt,
+              SecurityType.NONE
             });
     securityCombo.setSelectedItem(
         defaults.password().isEmpty() ? SecurityType.AUTO : SecurityType.VNC_Auth);
@@ -426,6 +435,17 @@ public final class SwingVncApp {
 
     addSectionHeader(panel, gc, "ENCODINGS (PRIORITY ORDER)");
 
+    tightCheck = createCheckBox("Tight (JPEG + zlib, best for TightVNC)", true);
+    tightJpegQualitySpinner = createSpinner(6, -1, 9, 1);
+    tightJpegQualitySpinner.setToolTipText("-1 = lossless (no JPEG), 0..9 = JPEG quality");
+    tightCompressionSpinner = createSpinner(6, 0, 9, 1);
+    tightCompressionSpinner.setToolTipText("0 = fastest, 9 = highest compression");
+    tightCheck.addActionListener(e -> {
+      boolean en = tightCheck.isSelected();
+      tightJpegQualitySpinner.setEnabled(en);
+      tightCompressionSpinner.setEnabled(en);
+    });
+
     zrleCheck = createCheckBox("ZRLE (high compression, 64x64 tiles)", true);
     hextileCheck = createCheckBox("Hextile (balanced 16x16 tiles)", true);
     copyRectCheck = createCheckBox("CopyRect (fast scroll & window drag)", true);
@@ -433,6 +453,9 @@ public final class SwingVncApp {
     zlibCheck = createCheckBox("Zlib (stream compression)", false);
     rawCheck = createCheckBox("RAW (uncompressed fallback)", true);
 
+    addFullRow(panel, gc, tightCheck);
+    addLabeledRow(panel, gc, "Tight JPEG (-1=Off)", tightJpegQualitySpinner);
+    addLabeledRow(panel, gc, "Tight Compression", tightCompressionSpinner);
     addFullRow(panel, gc, zrleCheck);
     addFullRow(panel, gc, hextileCheck);
     addFullRow(panel, gc, copyRectCheck);
@@ -443,6 +466,8 @@ public final class SwingVncApp {
     addSectionHeader(panel, gc, "PSEUDO-ENCODINGS & CURSOR");
 
     desktopSizeCheck = createCheckBox("Dynamic Desktop Resize", true);
+    lastRectCheck = createCheckBox("LastRect (streamed TightVNC updates)", true);
+    continuousUpdatesCheck = createCheckBox("Continuous Updates & Fence", true);
     clientCursorCheck = createCheckBox("Client-side Remote Cursor", true);
     hideLocalCursorCheck = createCheckBox("Hide local OS cursor over viewport", false);
     clientCursorCheck.addActionListener(
@@ -452,6 +477,8 @@ public final class SwingVncApp {
     vncPanel.setUseClientCursor(true);
 
     addFullRow(panel, gc, desktopSizeCheck);
+    addFullRow(panel, gc, lastRectCheck);
+    addFullRow(panel, gc, continuousUpdatesCheck);
     addFullRow(panel, gc, clientCursorCheck);
     addFullRow(panel, gc, hideLocalCursorCheck);
 
@@ -611,6 +638,9 @@ public final class SwingVncApp {
       cfg.setClientPixelFormat(pfOpt.format());
     }
     cfg.setTargetFps(((Number) targetFpsSpinner.getValue()).intValue());
+    cfg.setTightEnc(tightCheck.isSelected());
+    cfg.setTightJpegQuality(((Number) tightJpegQualitySpinner.getValue()).intValue());
+    cfg.setTightCompressionLevel(((Number) tightCompressionSpinner.getValue()).intValue());
     cfg.setZrleEnc(zrleCheck.isSelected());
     cfg.setHextileEnc(hextileCheck.isSelected());
     cfg.setCopyRectEnc(copyRectCheck.isSelected());
@@ -618,6 +648,8 @@ public final class SwingVncApp {
     cfg.setZlibEnc(zlibCheck.isSelected());
     cfg.setRawEnc(rawCheck.isSelected());
     cfg.setDesktopSize(desktopSizeCheck.isSelected());
+    cfg.setLastRect(lastRectCheck.isSelected());
+    cfg.setContinuousUpdates(continuousUpdatesCheck.isSelected());
     cfg.setClientCursor(clientCursorCheck.isSelected());
 
     service.setListeningMode(listeningCheck.isSelected());

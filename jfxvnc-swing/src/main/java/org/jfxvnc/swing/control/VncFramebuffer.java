@@ -81,15 +81,28 @@ public final class VncFramebuffer {
     }
     int srcBase = rgb.readerIndex();
     int srcStride = w * 3;
-    for (int y = y0; y < y1; y++) {
-      int srcRow = srcBase + ((y - dstY) * srcStride) + ((x0 - dstX) * 3);
-      int dstRow = y * width + x0;
-      for (int x = x0; x < x1; x++) {
-        int r = rgb.getUnsignedByte(srcRow);
-        int g = rgb.getUnsignedByte(srcRow + 1);
-        int b = rgb.getUnsignedByte(srcRow + 2);
-        pixels[dstRow++] = 0xFF000000 | (r << 16) | (g << 8) | b;
-        srcRow += 3;
+    if (rgb.hasArray()) {
+      byte[] arr = rgb.array();
+      int arrayBase = rgb.arrayOffset() + srcBase;
+      for (int y = y0; y < y1; y++) {
+        int srcRow = arrayBase + ((y - dstY) * srcStride) + ((x0 - dstX) * 3);
+        int dstRow = y * width + x0;
+        for (int x = x0; x < x1; x++) {
+          int r = arr[srcRow] & 0xFF;
+          int g = arr[srcRow + 1] & 0xFF;
+          int b = arr[srcRow + 2] & 0xFF;
+          pixels[dstRow++] = 0xFF000000 | (r << 16) | (g << 8) | b;
+          srcRow += 3;
+        }
+      }
+    } else {
+      for (int y = y0; y < y1; y++) {
+        int srcRow = srcBase + ((y - dstY) * srcStride) + ((x0 - dstX) * 3);
+        int dstRow = y * width + x0;
+        for (int x = x0; x < x1; x++) {
+          pixels[dstRow++] = 0xFF000000 | rgb.getUnsignedMedium(srcRow);
+          srcRow += 3;
+        }
       }
     }
     markDirty(x0, y0, x1 - x0, y1 - y0);

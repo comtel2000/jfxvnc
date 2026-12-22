@@ -54,6 +54,24 @@ public final class InputEventEncoder extends MessageToByteEncoder<InputEvent> {
         out.writeShort(height);
         out.writeInt(flags);
       }
+      case EnableContinuousUpdatesEvent(boolean enable, int x, int y, int width, int height) -> {
+        out.writeByte(ClientEventType.ENABLE_CONTINUOUS_UPDATES);
+        out.writeBoolean(enable);
+        out.writeShort(x);
+        out.writeShort(y);
+        out.writeShort(width);
+        out.writeShort(height);
+      }
+      case FenceEvent(int flags, byte[] payload) -> {
+        out.writeByte(ClientEventType.FENCE);
+        out.writeZero(3);
+        out.writeInt(flags);
+        int len = Math.min(payload.length, 64);
+        out.writeByte(len);
+        if (len > 0) {
+          out.writeBytes(payload, 0, len);
+        }
+      }
     }
   }
 }

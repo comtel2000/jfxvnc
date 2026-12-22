@@ -69,9 +69,15 @@ public enum Encoding {
 
   DESKTOP_SIZE(-223),
 
+  LAST_RECT(-224),
+
   CURSOR(-239),
 
   EXTENDED_DESKTOP_SIZE(-308),
+
+  FENCE(-312),
+
+  CONTINUOUS_UPDATES(-313),
 
   EXTENDED_CLIPBOARD(0xC0A1E5CE);
 
@@ -95,5 +101,17 @@ public enum Encoding {
 
   public int getType() {
     return type;
+  }
+
+  /**
+   * TightVNC JPEG quality level pseudo-encoding ({@code -32} = lowest .. {@code -23} = highest).
+   */
+  public static int jpegQualityLevel(int level) {
+    return -32 + Math.clamp(level, 0, 9);
+  }
+
+  /** TightVNC compression level pseudo-encoding ({@code -256} = fastest .. {@code -247} = best). */
+  public static int compressionLevel(int level) {
+    return -256 + Math.clamp(level, 0, 9);
   }
 }

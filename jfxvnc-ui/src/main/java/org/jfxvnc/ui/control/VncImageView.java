@@ -2,6 +2,8 @@ package org.jfxvnc.ui.control;
 
 import java.nio.ByteBuffer;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
 import javafx.application.Platform;
@@ -51,6 +53,9 @@ public class VncImageView extends ImageView implements BiConsumer<ServerDecoderE
 
   private AtomicReference<PixelFormat<ByteBuffer>> pixelFormat =
       new AtomicReference<>(DEFAULT_PIXELFORMAT);
+
+  private final ConcurrentLinkedQueue<ImageRect> pendingRects = new ConcurrentLinkedQueue<>();
+  private final AtomicBoolean drainScheduled = new AtomicBoolean(false);
 
   private SimpleDoubleProperty zoomLevel;
 
@@ -106,7 +111,21 @@ public class VncImageView extends ImageView implements BiConsumer<ServerDecoderE
       }
     }
     if (rect != null) {
-      Platform.runLater(() -> render(rect));
+      pendingRects.offer(rect);
+      if (drainScheduled.compareAndSet(false, true)) {
+        Platform.runLater(this::drainPendingRects);
+      }
+    }
+  }
+
+  private void drainPendingRects() {
+    drainScheduled.set(false);
+    ImageRect rect;
+    while ((rect = pendingRects.poll()) != null) {
+      render(rect);
+    }
+    if (!pendingRects.isEmpty() && drainScheduled.compareAndSet(false, true)) {
+      Platform.runLater(this::drainPendingRects);
     }
   }
 

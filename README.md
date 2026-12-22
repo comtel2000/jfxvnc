@@ -15,11 +15,12 @@ JFX VNC 2.0 is a lightweight, high-performance Java 21 VNC/RFB remote desktop cl
 - **Modern dark theme for `jfxvnc-app`** — Updated the standalone OpenJFX desktop viewer to a dark layout theme with lightweight constructor-injected FXML views.
 
 ### Protocol, Encodings & Performance
-- **New encodings & color formats** — Added **ZRLE** (`ZrleRectDecoder`) and **RRE** (`RreRectDecoder`) decoders, fixed **16bpp (`RGB_555` / `RGB_565`)** pixel decoding, and added configurable frame-rate pacing (`targetFps`) and live connection stats (`VncStats`).
-- **Netty pipeline & codec optimizations**:
+- **New encodings & TightVNC extensions** — Added **Tight** (`TightRectDecoder` supporting `FILL`, in-memory reused `ImageReader` `JPEG`, and `BASIC` with 4 persistent zlib streams + `COPY`/`PALETTE`/`GRADIENT`, configurable JPEG quality & compression level), **ZRLE** (`ZrleRectDecoder`), **RRE** (`RreRectDecoder`), **LastRect** (`-224`), **ContinuousUpdates** (`-313` / `150`), **Fence** (`-312` / `248`), **ExtendedDesktopSize** (`-308` / `SetDesktopSize` `251`), **Extended Clipboard** (`UTF-8`), fixed **16bpp (`RGB_555` / `RGB_565`)** pixel decoding, and added configurable frame-rate pacing (`targetFps`) and live connection stats (`VncStats`).
+- **Modern security & i18n error handling** — Added `SecurityType.AUTO` negotiation, **VeNCrypt 0.2** (`19`, TLS/X509/Plain), **Tight** (`16`, `NONE`/`VNC_Auth` + Tight extended `ServerInit`, with a clear error when TightVNC 4 offers only unsupported SRP-6a `1133`), lazy `passwordSupplier`/`usernameSupplier` hooks, and a typed `VncException` hierarchy with 8-language i18n (`en`, `de`, `es`, `fr`, `it`, `ja`, `pt`, `zh`).
+- **Netty pipeline & UI rendering optimizations**:
   - Replaced three separate outbound input encoders (each allocating temporary `ByteBuf`s) with a single `@Sharable InputEventEncoder.INSTANCE` writing directly to `out`.
-  - Converted `ProtocolHandler` to `ChannelInboundHandlerAdapter`, added pooled `ctx.alloc().buffer(...)` allocations, `WriteBufferWaterMark` backpressure, conditional `LoggingHandler`, shared `SslContext` with SNI, and deterministic `Inflater`/`ByteBuf` cleanup via `FrameDecoder.close()` on channel teardown.
-  - Optimized `RawRectDecoder` (`readInt`/`readIntLE` + `writeMedium`, zero-copy `readRetainedSlice` for 8bpp), `CursorRectDecoder` (tight bitmask loops replacing nested `IntStream`), and `HextileDecoder` (primitive tile state + `writeMedium`/`setMedium`).
+  - Converted `ProtocolHandler` to `ChannelInboundHandlerAdapter`, added pooled `ctx.alloc().buffer(...)` allocations, `WriteBufferWaterMark` backpressure, conditional `LoggingHandler`, shared `SslContext` with SNI, ordered `FBU_REQUEST` delivery after rects are flushed, and deterministic `Inflater`/`ImageReader`/`ByteBuf` cleanup via `FrameDecoder.close()` on channel teardown.
+  - Optimized `TightRectDecoder` (cached in-memory `ImageReader` with direct `DataBufferByte` extraction and reusable scratch buffers), `RawRectDecoder` (`readInt`/`readIntLE` + `writeMedium`, zero-copy `readRetainedSlice` for 8bpp), `CursorRectDecoder` (tight bitmask loops replacing nested `IntStream`), `HextileDecoder` (primitive tile state + `writeMedium`/`setMedium`), `VncImageView` (coalesced `Platform.runLater` rect batching), and `VncFramebuffer` (direct backing-array RGB24 blitting).
 
 ### Benchmarks (1.x vs. 2.x)
 
@@ -46,11 +47,11 @@ Measured with **JMH 1.37** (`mise run bench`, JDK 21, `-prof gc`) comparing 2.x 
 
 ## Supports
 - RFB 3.3 to 3.8 protocol
-- **ZRLE**, **Hextile**, **CopyRect**, **RRE**, **Zlib**, **RAW**, **Cursor**, and **Desktop Resize** encodings
-- VNC Auth security and SSL/TLS
+- **Tight** (`FILL`, `JPEG`, `BASIC` with `COPY`/`PALETTE`/`GRADIENT`, JPEG quality & compression levels), **ZRLE**, **Hextile**, **CopyRect**, **RRE**, **Zlib**, **RAW**, **Cursor**, **LastRect**, **ContinuousUpdates**, **Fence**, and **DesktopSize / ExtendedDesktopSize** encodings
+- Security types: **AUTO**, **Tight (16)** (`NONE` & `VNC_Auth`), **VeNCrypt 0.2 (19)** (TLS/X509/Plain), **VNC Auth**, **NONE**, and SSL/TLS (note: TightVNC 4's proprietary SRP-6a `1133` is not supported — enable legacy VNC authentication on the server)
 - 8bpp indexed, **16bpp (RGB555/RGB565)**, and 24bpp true color pixel formats
-- Configurable frame-rate pacing (`targetFps`) and coalesced dirty-region rendering (`VncFramebuffer` + incremental `VolatileImage` uploads)
-- Server/Client clipboard transfer (OpenJFX & Swing)
+- Configurable frame-rate pacing (`targetFps`) and coalesced dirty-region rendering (`VncFramebuffer` + incremental `VolatileImage` uploads in Swing; coalesced rect batching in OpenJFX)
+- Server/Client clipboard transfer including **Extended Clipboard (UTF-8)** (OpenJFX & Swing)
 - Zoom, Fit-to-Window, Full screen, Ctrl+Alt+Del, focus-lost modifier release, and Touch gesture support
 - VNC listening mode
 

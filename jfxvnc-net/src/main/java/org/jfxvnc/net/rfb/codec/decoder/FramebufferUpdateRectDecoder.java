@@ -17,6 +17,7 @@ import org.jfxvnc.net.rfb.codec.decoder.rect.FrameRectDecoder;
 import org.jfxvnc.net.rfb.codec.decoder.rect.HextileDecoder;
 import org.jfxvnc.net.rfb.codec.decoder.rect.RawRectDecoder;
 import org.jfxvnc.net.rfb.codec.decoder.rect.RreRectDecoder;
+import org.jfxvnc.net.rfb.codec.decoder.rect.TightRectDecoder;
 import org.jfxvnc.net.rfb.codec.decoder.rect.UnknownRectDecoder;
 import org.jfxvnc.net.rfb.codec.decoder.rect.ZlibRectDecoder;
 import org.jfxvnc.net.rfb.codec.decoder.rect.ZrleRectDecoder;
@@ -53,6 +54,7 @@ class FramebufferUpdateRectDecoder implements FrameDecoder {
   }
 
   private void registerFrameRectDecoder() {
+    frameRectDecoder.put(Encoding.TIGHT, new TightRectDecoder(pixelFormat));
     frameRectDecoder.put(Encoding.ZRLE, new ZrleRectDecoder(pixelFormat));
     frameRectDecoder.put(Encoding.HEXTILE, new HextileDecoder(pixelFormat));
     frameRectDecoder.put(Encoding.COPY_RECT, new CopyRectDecoder(pixelFormat));
@@ -67,6 +69,7 @@ class FramebufferUpdateRectDecoder implements FrameDecoder {
 
   public Encoding[] getSupportedEncodings() {
     return new Encoding[] {
+      Encoding.TIGHT,
       Encoding.ZRLE,
       Encoding.HEXTILE,
       Encoding.COPY_RECT,
@@ -75,7 +78,10 @@ class FramebufferUpdateRectDecoder implements FrameDecoder {
       Encoding.RAW,
       Encoding.CURSOR,
       Encoding.DESKTOP_SIZE,
+      Encoding.LAST_RECT,
       Encoding.EXTENDED_DESKTOP_SIZE,
+      Encoding.FENCE,
+      Encoding.CONTINUOUS_UPDATES,
       Encoding.EXTENDED_CLIPBOARD
     };
   }
@@ -119,6 +125,11 @@ class FramebufferUpdateRectDecoder implements FrameDecoder {
         if (!readRect(ctx, m, out)) {
           return false;
         }
+        if (rect.encoding() == Encoding.LAST_RECT) {
+          state = State.INIT;
+          flushAndRequestNextFbu(ctx, out);
+          return true;
+        }
         state = State.READ_RECT;
       }
 
@@ -133,12 +144,20 @@ class FramebufferUpdateRectDecoder implements FrameDecoder {
 
       if (currentRect == numberRects) {
         state = State.INIT;
-        ctx.fireUserEventTriggered(ProtocolState.FBU_REQUEST);
+        flushAndRequestNextFbu(ctx, out);
         return true;
       }
 
       state = State.NEW_RECT;
     }
+  }
+
+  private void flushAndRequestNextFbu(ChannelHandlerContext ctx, List<Object> out) {
+    for (int i = 0; i < out.size(); i++) {
+      ctx.fireChannelRead(out.get(i));
+    }
+    out.clear();
+    ctx.fireUserEventTriggered(ProtocolState.FBU_REQUEST);
   }
 
   private boolean readRect(ChannelHandlerContext ctx, ByteBuf m, List<Object> out) {
@@ -157,10 +176,14 @@ class FramebufferUpdateRectDecoder implements FrameDecoder {
       logger.trace("{}of{} - ({}) {}", currentRect, numberRects, rect, enc);
     }
 
+    if (rect.encoding() == Encoding.LAST_RECT) {
+      return true;
+    }
+
     if (w == 0 || h == 0) {
       if (currentRect == numberRects) {
         state = State.INIT;
-        ctx.fireUserEventTriggered(ProtocolState.FBU_REQUEST);
+        flushAndRequestNextFbu(ctx, out);
         return true;
       }
       return false;

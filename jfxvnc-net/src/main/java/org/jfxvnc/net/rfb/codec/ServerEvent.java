@@ -11,6 +11,10 @@ public enum ServerEvent {
 
   SERVER_CUT_TEXT(3),
 
+  END_OF_CONTINUOUS_UPDATES(150),
+
+  FENCE(248),
+
   AL(255),
 
   VMWare_A(254),

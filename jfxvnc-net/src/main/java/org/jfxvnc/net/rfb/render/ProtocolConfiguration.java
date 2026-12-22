@@ -142,6 +142,38 @@ public interface ProtocolConfiguration {
 
   default void setExtendedClipboard(boolean extendedClipboard) {}
 
+  default boolean isTightEnc() {
+    return true;
+  }
+
+  default void setTightEnc(boolean tightEnc) {}
+
+  /** Tight JPEG quality level ({@code 0..9}), or {@code -1} to disable JPEG sub-encoding. */
+  default int getTightJpegQuality() {
+    return 6;
+  }
+
+  default void setTightJpegQuality(int quality) {}
+
+  /** Tight compression level ({@code 0..9}), or {@code -1} to omit. */
+  default int getTightCompressionLevel() {
+    return 6;
+  }
+
+  default void setTightCompressionLevel(int level) {}
+
+  default boolean isLastRect() {
+    return true;
+  }
+
+  default void setLastRect(boolean lastRect) {}
+
+  default boolean isContinuousUpdates() {
+    return true;
+  }
+
+  default void setContinuousUpdates(boolean continuousUpdates) {}
+
   boolean isZlibEnc();
 
   void setZlibEnc(boolean zlibEnc);

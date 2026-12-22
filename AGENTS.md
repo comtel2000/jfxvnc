@@ -66,7 +66,7 @@ Before finishing any change, run `mise run format-check` (or `mise run format`) 
   - Use streams for small configuration/collection transforms, **never** inside per-pixel or per-tile codec loops.
 - **Performance & Resource Discipline**:
   - **Netty `ByteBuf` ownership**: Every retained/allocated `ByteBuf` (in decoders, `ImageRect`, `ColourMapEvent`, etc.) must be released in a `finally` block by its consumer. Write directly to `out` in encoders without intermediate buffer allocations.
-  - **Zero-allocation hot paths**: Avoid per-pixel or per-rect array/image allocations in `RawRectDecoder`, `ZlibRectDecoder`, `RreRectDecoder`, `ZrleRectDecoder`, `HextileDecoder`, `CursorRectDecoder`, `VncFramebuffer`, and `VncImageView`.
+  - **Zero-allocation hot paths**: Avoid per-pixel or per-rect array/image allocations in `TightRectDecoder`, `RawRectDecoder`, `ZlibRectDecoder`, `RreRectDecoder`, `ZrleRectDecoder`, `HextileDecoder`, `CursorRectDecoder`, `VncFramebuffer`, and `VncImageView`.
   - **UI rendering**: Coalesce repaints on the EDT / FX Application Thread, track dirty regions, check `VolatileImage.getCapabilities().isAccelerated()`, and flush VRAM resources on disconnect / `removeNotify()`.
 
 ## Testing Guidelines
@@ -75,8 +75,8 @@ Keep the test suite focused, fast, and high-signal:
 
 - **What to test**:
   1. Actual bugs and regressions (reproduce first, then fix).
-  2. Non-obvious protocol/codec invariants (pixel format bit shifts, buffer `readerIndex` consumption, Zlib/ZRLE/RRE/Hextile framing, overlapping `CopyRect`, dirty-region coalescing, key mapping).
-  3. End-to-end RFB 3.8 handshake and frame streaming via `MockVncServer` (`VncLoopbackSimulationTest`).
+  2. Non-obvious protocol/codec invariants (pixel format bit shifts, buffer `readerIndex` consumption, Tight/Zlib/ZRLE/RRE/Hextile framing, overlapping `CopyRect`, dirty-region coalescing, key mapping).
+  3. End-to-end RFB 3.8 handshake and frame streaming via `MockVncServer` (`VncLoopbackSimulationTest`, `TightVncSimulationTest`).
 - **What to avoid**:
   - Trivial getter/setter tests or brittle UI pixel-snapshot tests that require a live display.
   - External network dependencies in unit tests (always use `EmbeddedChannel` or localhost `MockVncServer` bound to ephemeral port `0`).

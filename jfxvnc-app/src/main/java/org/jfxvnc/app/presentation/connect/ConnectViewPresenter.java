@@ -59,6 +59,10 @@ public class ConnectViewPresenter implements Initializable {
 
   @FXML CheckBox zlibCB;
 
+  @FXML CheckBox tightCB;
+
+  @FXML CheckBox zrleCB;
+
   @Override
   public void initialize(URL location, ResourceBundle resources) {
 
@@ -68,7 +72,13 @@ public class ConnectViewPresenter implements Initializable {
     clearBtn.setOnAction(a -> historyList.getItems().clear());
     securityCombo
         .getItems()
-        .addAll(FXCollections.observableArrayList(SecurityType.NONE, SecurityType.VNC_Auth));
+        .addAll(
+            FXCollections.observableArrayList(
+                SecurityType.AUTO,
+                SecurityType.Tight,
+                SecurityType.VNC_Auth,
+                SecurityType.VeNCrypt,
+                SecurityType.NONE));
     securityCombo
         .getSelectionModel()
         .selectedItemProperty()
@@ -106,6 +116,8 @@ public class ConnectViewPresenter implements Initializable {
     prop.clientCursorProperty().bindBidirectional(cursorCB.selectedProperty());
     prop.desktopSizeProperty().bindBidirectional(desktopCB.selectedProperty());
     prop.zlibEncProperty().bindBidirectional(zlibCB.selectedProperty());
+    prop.tightEncProperty().bindBidirectional(tightCB.selectedProperty());
+    prop.zrleEncProperty().bindBidirectional(zrleCB.selectedProperty());
 
     portField
         .textProperty()
@@ -139,9 +151,11 @@ public class ConnectViewPresenter implements Initializable {
     ctx.bind(cursorCB.selectedProperty(), "useCursor");
     ctx.bind(desktopCB.selectedProperty(), "useDesktopSize");
     ctx.bind(zlibCB.selectedProperty(), "useZlib");
+    ctx.bind(tightCB.selectedProperty(), "useTight");
+    ctx.bind(zrleCB.selectedProperty(), "useZrle");
 
     if (securityCombo.getSelectionModel().getSelectedIndex() < 0) {
-      securityCombo.getSelectionModel().select(SecurityType.VNC_Auth);
+      securityCombo.getSelectionModel().select(SecurityType.AUTO);
     }
 
     historyList.getSelectionModel().selectedItemProperty().addListener((l, a, b) -> updateData(b));

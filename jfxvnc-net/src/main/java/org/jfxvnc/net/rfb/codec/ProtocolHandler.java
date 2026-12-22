@@ -4,12 +4,16 @@ import io.netty.buffer.ByteBuf;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
 import io.netty.channel.ChannelPipeline;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
+import org.jfxvnc.net.rfb.codec.decoder.EndOfContinuousUpdatesDecoder;
 import org.jfxvnc.net.rfb.codec.decoder.FrameDecoderHandler;
 import org.jfxvnc.net.rfb.codec.decoder.ServerDecoderEvent;
 import org.jfxvnc.net.rfb.codec.encoder.ClientCutText;
+import org.jfxvnc.net.rfb.codec.encoder.EnableContinuousUpdatesEvent;
 import org.jfxvnc.net.rfb.codec.encoder.ExtendedClientCutText;
 import org.jfxvnc.net.rfb.codec.encoder.InputEvent;
 import org.jfxvnc.net.rfb.codec.encoder.InputEventEncoder;
@@ -42,7 +46,9 @@ public class ProtocolHandler extends ChannelInboundHandlerAdapter {
   private int fbWidth;
   private int fbHeight;
   private volatile boolean extendedClipboardEnabled;
+  private volatile boolean continuousUpdatesActive;
   private ProtocolState state = ProtocolState.HANDSHAKE_STARTED;
+  private boolean exceptionReported;
   private long lastFbuRequestNanos;
 
   public ProtocolHandler(RenderProtocol render, ProtocolConfiguration config) {
@@ -61,7 +67,7 @@ public class ProtocolHandler extends ChannelInboundHandlerAdapter {
   @Override
   public void channelInactive(ChannelHandlerContext ctx) throws Exception {
     logger.debug("connection closed");
-    if (state == ProtocolState.SECURITY_STARTED) {
+    if (state == ProtocolState.SECURITY_STARTED && !exceptionReported) {
       render.exceptionCaught(new ConnectionException(VncErrorCode.CONNECTION_CLOSED));
     }
     state = ProtocolState.CLOSED;
@@ -76,6 +82,10 @@ public class ProtocolHandler extends ChannelInboundHandlerAdapter {
       case DesktopSizeRect dsr -> {
         this.fbWidth = dsr.width();
         this.fbHeight = dsr.height();
+        if (continuousUpdatesActive && ctx.channel().isActive()) {
+          ctx.writeAndFlush(
+              new EnableContinuousUpdatesEvent(true, 0, 0, fbWidth, fbHeight), ctx.voidPromise());
+        }
         render.render(dsr);
       }
       case ImageRect rect -> render.render(rect);
@@ -171,6 +181,7 @@ public class ProtocolHandler extends ChannelInboundHandlerAdapter {
         Arrays.stream(supported)
             .filter(value ->
                 switch (value) {
+                  case TIGHT -> config.isTightEnc();
                   case COPY_RECT -> config.isCopyRectEnc();
                   case RRE -> config.isRreEnc();
                   case HEXTILE -> config.isHextileEnc();
@@ -178,15 +189,28 @@ public class ProtocolHandler extends ChannelInboundHandlerAdapter {
                   case RAW -> config.isRawEnc();
                   case CURSOR -> config.isClientCursor();
                   case DESKTOP_SIZE -> config.isDesktopSize();
+                  case LAST_RECT -> config.isLastRect();
                   case EXTENDED_DESKTOP_SIZE -> config.isExtendedDesktopSize();
+                  case FENCE, CONTINUOUS_UPDATES -> config.isContinuousUpdates();
                   case EXTENDED_CLIPBOARD -> config.isExtendedClipboard();
                   case ZLIB -> config.isZlibEnc();
                   default -> true;
                 })
             .toArray(Encoding[]::new);
 
-    logger.info("encodings: {}", Arrays.toString(enc));
-    return new PreferedEncoding(enc);
+    List<Integer> extraCodes = new ArrayList<>(2);
+    if (config.isTightEnc()) {
+      if (config.getTightCompressionLevel() >= 0) {
+        extraCodes.add(Encoding.compressionLevel(config.getTightCompressionLevel()));
+      }
+      if (config.getTightJpegQuality() >= 0) {
+        extraCodes.add(Encoding.jpegQualityLevel(config.getTightJpegQuality()));
+      }
+    }
+    int[] extra = extraCodes.stream().mapToInt(Integer::intValue).toArray();
+
+    logger.info("encodings: {} extra: {}", Arrays.toString(enc), Arrays.toString(extra));
+    return new PreferedEncoding(enc, extra);
   }
 
   public void sendFramebufferUpdateRequest(
@@ -203,6 +227,7 @@ public class ProtocolHandler extends ChannelInboundHandlerAdapter {
 
   @Override
   public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) {
+    exceptionReported = true;
     VncException vncCause = VncException.from(cause, config.getHost(), config.getPort());
     logger.error(vncCause.getMessage(), vncCause);
     render.exceptionCaught(vncCause);
@@ -214,6 +239,12 @@ public class ProtocolHandler extends ChannelInboundHandlerAdapter {
     logger.trace("user event: {}", evt);
     if (evt == ExtendedClipboard.CAPS_NEGOTIATED) {
       this.extendedClipboardEnabled = true;
+    } else if (evt == EndOfContinuousUpdatesDecoder.CONTINUOUS_UPDATES_SUPPORTED) {
+      if (config.isContinuousUpdates() && !continuousUpdatesActive && fbWidth > 0 && fbHeight > 0) {
+        this.continuousUpdatesActive = true;
+        ctx.writeAndFlush(
+            new EnableContinuousUpdatesEvent(true, 0, 0, fbWidth, fbHeight), ctx.voidPromise());
+      }
     } else if (evt instanceof ProtocolState uvent) {
       state = uvent;
       if (uvent == ProtocolState.FBU_REQUEST) {
@@ -225,6 +256,9 @@ public class ProtocolHandler extends ChannelInboundHandlerAdapter {
   }
 
   private void scheduleNextFbuRequest(ChannelHandlerContext ctx, RenderCallback.Rect rect) {
+    if (continuousUpdatesActive) {
+      return;
+    }
     if (!ctx.executor().inEventLoop()) {
       ctx.executor().execute(() -> scheduleNextFbuRequest(ctx, rect));
       return;

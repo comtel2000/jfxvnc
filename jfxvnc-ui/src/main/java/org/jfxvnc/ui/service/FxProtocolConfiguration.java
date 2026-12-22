@@ -39,6 +39,11 @@ public class FxProtocolConfiguration implements ProtocolConfiguration {
   private final BooleanProperty rreEnc = new SimpleBooleanProperty(true);
   private final BooleanProperty hextileEnc = new SimpleBooleanProperty(true);
   private final BooleanProperty zrleEnc = new SimpleBooleanProperty(true);
+  private final BooleanProperty tightEnc = new SimpleBooleanProperty(true);
+  private final IntegerProperty tightJpegQuality = new SimpleIntegerProperty(6);
+  private final IntegerProperty tightCompressionLevel = new SimpleIntegerProperty(6);
+  private final BooleanProperty lastRect = new SimpleBooleanProperty(true);
+  private final BooleanProperty continuousUpdates = new SimpleBooleanProperty(true);
   private final BooleanProperty zlibEnc = new SimpleBooleanProperty(false);
   private final BooleanProperty clientCursor = new SimpleBooleanProperty(false);
   private final BooleanProperty desktopSize = new SimpleBooleanProperty(true);
@@ -104,6 +109,26 @@ public class FxProtocolConfiguration implements ProtocolConfiguration {
 
   public BooleanProperty zrleEncProperty() {
     return zrleEnc;
+  }
+
+  public BooleanProperty tightEncProperty() {
+    return tightEnc;
+  }
+
+  public IntegerProperty tightJpegQualityProperty() {
+    return tightJpegQuality;
+  }
+
+  public IntegerProperty tightCompressionLevelProperty() {
+    return tightCompressionLevel;
+  }
+
+  public BooleanProperty lastRectProperty() {
+    return lastRect;
+  }
+
+  public BooleanProperty continuousUpdatesProperty() {
+    return continuousUpdates;
   }
 
   public IntegerProperty targetFpsProperty() {
@@ -340,6 +365,56 @@ public class FxProtocolConfiguration implements ProtocolConfiguration {
   @Override
   public void setZrleEnc(boolean value) {
     zrleEnc.set(value);
+  }
+
+  @Override
+  public boolean isTightEnc() {
+    return tightEnc.get();
+  }
+
+  @Override
+  public void setTightEnc(boolean value) {
+    tightEnc.set(value);
+  }
+
+  @Override
+  public int getTightJpegQuality() {
+    return tightJpegQuality.get();
+  }
+
+  @Override
+  public void setTightJpegQuality(int value) {
+    tightJpegQuality.set(value < 0 ? -1 : Math.clamp(value, 0, 9));
+  }
+
+  @Override
+  public int getTightCompressionLevel() {
+    return tightCompressionLevel.get();
+  }
+
+  @Override
+  public void setTightCompressionLevel(int value) {
+    tightCompressionLevel.set(value < 0 ? -1 : Math.clamp(value, 0, 9));
+  }
+
+  @Override
+  public boolean isLastRect() {
+    return lastRect.get();
+  }
+
+  @Override
+  public void setLastRect(boolean value) {
+    lastRect.set(value);
+  }
+
+  @Override
+  public boolean isContinuousUpdates() {
+    return continuousUpdates.get();
+  }
+
+  @Override
+  public void setContinuousUpdates(boolean value) {
+    continuousUpdates.set(value);
   }
 
   @Override

@@ -17,6 +17,7 @@ public enum VncErrorCode {
   AUTH_NO_SECURITY_TYPES("vnc.error.auth.no_security_types"),
   AUTH_TYPE_NOT_SUPPORTED("vnc.error.auth.type_not_supported"),
   AUTH_TYPE_NOT_IMPLEMENTED("vnc.error.auth.type_not_implemented"),
+  AUTH_TIGHT_SRP6A_NOT_SUPPORTED("vnc.error.auth.tight_srp6a_not_supported"),
   AUTH_PASSWORD_REQUIRED("vnc.error.auth.password_required"),
   AUTH_INVALID_CHALLENGE("vnc.error.auth.invalid_challenge"),
   AUTH_ENCRYPTION_FAILED("vnc.error.auth.encryption_failed"),

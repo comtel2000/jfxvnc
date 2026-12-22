@@ -8,6 +8,8 @@ public interface ClientEventType {
   int KEY_EVENT = 4;
   int POINTER_EVENT = 5;
   int CLIENT_CUT_TEXT = 6;
+  int ENABLE_CONTINUOUS_UPDATES = 150;
+  int FENCE = 248;
 
   int AL = 255;
   int VMWare_A = 254;

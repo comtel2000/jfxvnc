@@ -25,6 +25,8 @@ class RfbClient38Decoder extends ReplayingDecoder<RfbClient38Decoder.State>
 
   protected final Charset ASCII = StandardCharsets.US_ASCII;
 
+  private boolean tightSecurity;
+
   public RfbClient38Decoder() {
     super(State.SEC_TYPES);
   }
@@ -34,6 +36,14 @@ class RfbClient38Decoder extends ReplayingDecoder<RfbClient38Decoder.State>
     SEC_AUTH,
     SEC_RESULT,
     SERVER_INIT
+  }
+
+  @Override
+  public void userEventTriggered(ChannelHandlerContext ctx, Object evt) throws Exception {
+    if (evt == SecurityType.Tight) {
+      this.tightSecurity = true;
+    }
+    super.userEventTriggered(ctx, evt);
   }
 
   @Override
@@ -86,6 +96,21 @@ class RfbClient38Decoder extends ReplayingDecoder<RfbClient38Decoder.State>
         PixelFormat pf = parsePixelFormat(in);
         byte[] name = new byte[in.readInt()];
         in.readBytes(name);
+        if (tightSecurity) {
+          int numServerMsgs = in.readUnsignedShort();
+          int numClientMsgs = in.readUnsignedShort();
+          int numEncodings = in.readUnsignedShort();
+          in.skipBytes(2); // padding
+          int capCount = numServerMsgs + numClientMsgs + numEncodings;
+          if (capCount > 0) {
+            in.skipBytes(capCount * 16);
+          }
+          logger.debug(
+              "Tight ServerInit capabilities consumed (srv={}, cli={}, enc={})",
+              numServerMsgs,
+              numClientMsgs,
+              numEncodings);
+        }
         out.add(new ServerInitEvent(fbWidth, fbHeight, pf, new String(name, ASCII)));
         break;
       default:

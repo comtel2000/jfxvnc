@@ -27,6 +27,11 @@ public class DefaultProtocolConfiguration implements ProtocolConfiguration {
   private volatile boolean rreEnc = true;
   private volatile boolean hextileEnc = true;
   private volatile boolean zrleEnc = true;
+  private volatile boolean tightEnc = true;
+  private volatile int tightJpegQuality = 6;
+  private volatile int tightCompressionLevel = 6;
+  private volatile boolean lastRect = true;
+  private volatile boolean continuousUpdates = true;
   private volatile boolean zlibEnc = false;
   private volatile boolean clientCursor = false;
   private volatile boolean desktopSize = true;
@@ -242,6 +247,57 @@ public class DefaultProtocolConfiguration implements ProtocolConfiguration {
   @Override
   public void setExtendedClipboard(boolean extendedClipboard) {
     this.extendedClipboard = extendedClipboard;
+  }
+
+  @Override
+  public boolean isTightEnc() {
+    return tightEnc;
+  }
+
+  @Override
+  public void setTightEnc(boolean tightEnc) {
+    this.tightEnc = tightEnc;
+  }
+
+  @Override
+  public int getTightJpegQuality() {
+    return tightJpegQuality;
+  }
+
+  @Override
+  public void setTightJpegQuality(int tightJpegQuality) {
+    this.tightJpegQuality = tightJpegQuality < 0 ? -1 : Math.clamp(tightJpegQuality, 0, 9);
+  }
+
+  @Override
+  public int getTightCompressionLevel() {
+    return tightCompressionLevel;
+  }
+
+  @Override
+  public void setTightCompressionLevel(int tightCompressionLevel) {
+    this.tightCompressionLevel =
+        tightCompressionLevel < 0 ? -1 : Math.clamp(tightCompressionLevel, 0, 9);
+  }
+
+  @Override
+  public boolean isLastRect() {
+    return lastRect;
+  }
+
+  @Override
+  public void setLastRect(boolean lastRect) {
+    this.lastRect = lastRect;
+  }
+
+  @Override
+  public boolean isContinuousUpdates() {
+    return continuousUpdates;
+  }
+
+  @Override
+  public void setContinuousUpdates(boolean continuousUpdates) {
+    this.continuousUpdates = continuousUpdates;
   }
 
   @Override

@@ -118,6 +118,7 @@ public class ProtocolHandshakeHandler extends ChannelInboundHandlerAdapter {
         .handshake(ctx.channel(), msg.response())
         .addListener(future -> {
           if (future.isSuccess()) {
+            ctx.pipeline().fireUserEventTriggered(selectedType);
             ctx.pipeline().fireUserEventTriggered(ProtocolState.SECURITY_STARTED);
           } else {
             ctx.fireExceptionCaught(future.cause());
@@ -167,7 +168,9 @@ public class ProtocolHandshakeHandler extends ChannelInboundHandlerAdapter {
       return SecurityType.UNKNOWN;
     }
     if (requested == null || requested == SecurityType.AUTO) {
-      SecurityType[] preferred = {SecurityType.VeNCrypt, SecurityType.VNC_Auth, SecurityType.NONE};
+      SecurityType[] preferred = {
+        SecurityType.VeNCrypt, SecurityType.Tight, SecurityType.VNC_Auth, SecurityType.NONE
+      };
       for (SecurityType candidate : preferred) {
         if (Arrays.stream(offered).anyMatch(t -> t == candidate)) {
           return candidate;
