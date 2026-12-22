@@ -31,6 +31,7 @@ Keep external runtime dependencies to an absolute minimum:
 
 | Module | Responsibility | Key Entry Points |
 |---|---|---|
+| `jfxvnc-bom` | Maven Bill of Materials (`pom` packaging) managing versions for all published `org.jfxvnc` artifacts. | `jfxvnc-bom/pom.xml` |
 | `jfxvnc-net` | Pure Java 21 RFB/VNC protocol codec, handshake, security, and Netty pipeline (**no UI dependencies**). | `org.jfxvnc.net.rfb.VncConnection`<br>`org.jfxvnc.net.rfb.render.ProtocolConfiguration`<br>`org.jfxvnc.net.rfb.render.RenderProtocol`<br>`org.jfxvnc.net.rfb.codec.ProtocolHandler` |
 | `jfxvnc-turbojpeg` | Optional native `libjpeg-turbo` JPEG decoder for Tight encoding (auto-discovered via `JpegDecoderProvider` SPI, falls back to ImageIO). | `org.jfxvnc.turbojpeg.TurboJpegDecoderProvider`<br>`org.jfxvnc.turbojpeg.TurboJpegDecoder` |
 | `jfxvnc-ui` | OpenJFX viewer components, property-backed configuration adapter, and FX input/clipboard handlers. | `org.jfxvnc.ui.control.VncImageView`<br>`org.jfxvnc.ui.service.VncRenderService`<br>`org.jfxvnc.ui.service.FxProtocolConfiguration` |

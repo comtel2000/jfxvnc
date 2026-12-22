@@ -29,6 +29,7 @@
 	</developers>
 
 	<modules>
+		<module>jfxvnc-bom</module>
 		<module>jfxvnc-net</module>
 		<module>jfxvnc-turbojpeg</module>
 		<module>jfxvnc-ui</module>

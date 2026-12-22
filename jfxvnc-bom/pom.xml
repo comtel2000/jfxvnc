@@ -1,0 +1,44 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+	<parent>
+		<groupId>org.jfxvnc</groupId>
+		<artifactId>jfxvnc-parent</artifactId>
+		<version>2.0.0-SNAPSHOT</version>
+	</parent>
+
+	<artifactId>jfxvnc-bom</artifactId>
+	<packaging>pom</packaging>
+	<name>jfxvnc-bom</name>
+	<description>Bill of Materials (BOM) for JFX VNC modules</description>
+
+	<dependencyManagement>
+		<dependencies>
+			<dependency>
+				<groupId>org.jfxvnc</groupId>
+				<artifactId>jfxvnc-net</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>org.jfxvnc</groupId>
+				<artifactId>jfxvnc-turbojpeg</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>org.jfxvnc</groupId>
+				<artifactId>jfxvnc-ui</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>org.jfxvnc</groupId>
+				<artifactId>jfxvnc-swing</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>org.jfxvnc</groupId>
+				<artifactId>jfxvnc-app</artifactId>
+				<version>${project.version}</version>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
+</project>

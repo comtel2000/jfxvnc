@@ -48,6 +48,7 @@ Measured with **JMH 1.37** (`-prof gc`, JDK 21) comparing legacy `ImageIO.read()
 - **GitHub Actions, SBOM & Maven Central** — Replaced legacy Travis CI with GitHub Actions workflows for CI, snapshot deployment, and Maven Central publishing (`central-publishing-maven-plugin`). Generates an aggregated **CycloneDX 1.6 SBOM** (`target/bom.json` and `target/bom.xml`, `mise run sbom`) during `package`, attaches it to Maven Central releases, and uploads + attests it on GitHub Releases (`actions/attest-sbom`).
 
 ## Modules
+- **`jfxvnc-bom`** — Maven Bill of Materials (BOM) importing consistent versions for all JFX VNC artifacts
 - **`jfxvnc-net`** — Pure Java 21 RFB/VNC protocol codec and handler based on Netty (only Netty + SLF4J API)
 - **`jfxvnc-turbojpeg`** — Optional SIMD-accelerated native `libjpeg-turbo` JPEG decoder for Tight encoding (bundles official `libjpeg-turbo 3.2.2` shared libraries for Windows x64/arm64, Linux x64/arm64, and macOS universal, auto-discovered via `ServiceLoader` with automatic `ImageIO` fallback)
 - **`jfxvnc-ui`** — OpenJFX 23 VNC viewer components (`VncImageView`, `VncRenderService`, `FxProtocolConfiguration`)
@@ -109,33 +110,47 @@ java -jar jfxvnc-app/target/jfxvnc-app-2.0.0-SNAPSHOT-shaded.jar
 
 ## Maven Dependencies
 
+Import the BOM in `<dependencyManagement>` to keep all JFX VNC module versions aligned:
+
+```xml
+<dependencyManagement>
+  <dependencies>
+    <dependency>
+      <groupId>org.jfxvnc</groupId>
+      <artifactId>jfxvnc-bom</artifactId>
+      <version>2.0.0-SNAPSHOT</version>
+      <type>pom</type>
+      <scope>import</scope>
+    </dependency>
+  </dependencies>
+</dependencyManagement>
+```
+
+Then declare only the modules you need (no `<version>` required):
+
 ```xml
 <!-- Core RFB/VNC protocol (no UI dependencies) -->
 <dependency>
   <groupId>org.jfxvnc</groupId>
   <artifactId>jfxvnc-net</artifactId>
-  <version>2.0.0-SNAPSHOT</version>
 </dependency>
 
 <!-- Optional: native libjpeg-turbo acceleration for Tight JPEG tiles -->
 <dependency>
   <groupId>org.jfxvnc</groupId>
   <artifactId>jfxvnc-turbojpeg</artifactId>
-  <version>2.0.0-SNAPSHOT</version>
 </dependency>
 
 <!-- OpenJFX viewer components -->
 <dependency>
   <groupId>org.jfxvnc</groupId>
   <artifactId>jfxvnc-ui</artifactId>
-  <version>2.0.0-SNAPSHOT</version>
 </dependency>
 
 <!-- Pure Java Swing viewer components -->
 <dependency>
   <groupId>org.jfxvnc</groupId>
   <artifactId>jfxvnc-swing</artifactId>
-  <version>2.0.0-SNAPSHOT</version>
 </dependency>
 ```
 
