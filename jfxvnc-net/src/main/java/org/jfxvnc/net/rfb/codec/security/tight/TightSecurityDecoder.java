@@ -40,9 +40,23 @@ public class TightSecurityDecoder extends ReplayingDecoder<TightSecurityDecoder.
     switch (state()) {
       case TUNNELS -> {
         int numTunnels = in.readInt();
+        if (numTunnels < 0) {
+          throw new AuthenticationException(
+              VncErrorCode.AUTH_TYPE_NOT_SUPPORTED,
+              "Tight tunnel count",
+              Integer.toString(numTunnels));
+        }
         if (numTunnels > 0) {
-          in.skipBytes(numTunnels * 16);
-          // Select NO_TUNNEL (0)
+          boolean noTunnelOffered = false;
+          for (int i = 0; i < numTunnels; i++) {
+            int tunnelType = in.readInt();
+            in.skipBytes(12);
+            noTunnelOffered |= tunnelType == NO_TUNNEL;
+          }
+          if (!noTunnelOffered) {
+            throw new AuthenticationException(
+                VncErrorCode.AUTH_TYPE_NOT_SUPPORTED, "Tight tunnel", "none (0)");
+          }
           ctx.writeAndFlush(ctx.alloc().buffer(4, 4).writeInt(NO_TUNNEL));
         }
         logger.debug("Tight security tunnels offered: {}", numTunnels);
