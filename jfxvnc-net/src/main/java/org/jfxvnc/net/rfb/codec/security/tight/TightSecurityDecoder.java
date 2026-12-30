@@ -24,6 +24,7 @@ public class TightSecurityDecoder extends ReplayingDecoder<TightSecurityDecoder.
 
   private static final int NO_TUNNEL = 0;
   private static final int TIGHT_AUTH_SRP6_DUAL = 1133;
+  private static final int MAX_CAPABILITIES = 256;
 
   enum State {
     TUNNELS,
@@ -40,22 +41,22 @@ public class TightSecurityDecoder extends ReplayingDecoder<TightSecurityDecoder.
     switch (state()) {
       case TUNNELS -> {
         int numTunnels = in.readInt();
-        if (numTunnels < 0) {
+        if (numTunnels < 0 || numTunnels > MAX_CAPABILITIES) {
           throw new AuthenticationException(
               VncErrorCode.AUTH_TYPE_NOT_SUPPORTED,
               "Tight tunnel count",
               Integer.toString(numTunnels));
         }
         if (numTunnels > 0) {
-          boolean noTunnelOffered = false;
+          List<Integer> offeredTunnels = new ArrayList<>(numTunnels);
           for (int i = 0; i < numTunnels; i++) {
             int tunnelType = in.readInt();
             in.skipBytes(12);
-            noTunnelOffered |= tunnelType == NO_TUNNEL;
+            offeredTunnels.add(tunnelType);
           }
-          if (!noTunnelOffered) {
+          if (!offeredTunnels.contains(NO_TUNNEL)) {
             throw new AuthenticationException(
-                VncErrorCode.AUTH_TYPE_NOT_SUPPORTED, "Tight tunnel", "none (0)");
+                VncErrorCode.AUTH_TYPE_NOT_SUPPORTED, "NO_TUNNEL (0)", offeredTunnels.toString());
           }
           ctx.writeAndFlush(ctx.alloc().buffer(4, 4).writeInt(NO_TUNNEL));
         }
@@ -64,6 +65,10 @@ public class TightSecurityDecoder extends ReplayingDecoder<TightSecurityDecoder.
       }
       case AUTH_TYPES -> {
         int numAuth = in.readInt();
+        if (numAuth < 0 || numAuth > MAX_CAPABILITIES) {
+          throw new AuthenticationException(
+              VncErrorCode.AUTH_TYPE_NOT_SUPPORTED, "Tight auth count", Integer.toString(numAuth));
+        }
         if (numAuth == 0) {
           logger.debug("Tight security requires no authentication");
           removeSecurityHandlers(ctx);

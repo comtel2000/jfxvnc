@@ -31,7 +31,7 @@ public class TightRectDecoder extends RawRectDecoder {
   private static final int FILTER_COPY = 0;
   private static final int FILTER_PALETTE = 1;
   private static final int FILTER_GRADIENT = 2;
-  private static final int MAX_RECT_PIXELS = 64 * 1024 * 1024;
+  private static final int MAX_RECT_PIXELS = 16 * 1024 * 1024;
 
   private final boolean tight24Bit;
   private final int tpixelSize;
@@ -142,13 +142,14 @@ public class TightRectDecoder extends RawRectDecoder {
           VncErrorCode.PROTOCOL_DECODE_ERROR, "Unsupported Tight filter: " + filterId);
     }
 
-    byte[] data = ensureInflateBuf(uncompressedSize);
+    byte[] data;
     if (uncompressedSize < 12) {
       if (!in.isReadable(uncompressedSize)) {
         in.resetReaderIndex();
         return false;
       }
       resetRequestedStreams(ctrl);
+      data = ensureInflateBuf(uncompressedSize);
       in.readBytes(data, 0, uncompressedSize);
     } else {
       int compressedLen = readCompactLength(in);
@@ -157,6 +158,7 @@ public class TightRectDecoder extends RawRectDecoder {
         return false;
       }
       resetRequestedStreams(ctrl);
+      data = ensureInflateBuf(uncompressedSize);
       byte[] compressed = ensureCompressedBuf(compressedLen);
       in.readBytes(compressed, 0, compressedLen);
       inflate(inflaters[streamId], compressed, compressedLen, data, uncompressedSize);
@@ -174,7 +176,7 @@ public class TightRectDecoder extends RawRectDecoder {
     }
   }
 
-  private int checkedPixelCount() {
+  private int checkedPixelCount() throws ProtocolException {
     int width = rect.width();
     int height = rect.height();
     long pixelCount = (long) width * height;

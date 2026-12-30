@@ -118,8 +118,7 @@ class TightVncSimulationTest {
       channel.finishAndReleaseAll();
     }
 
-    EmbeddedChannel supported =
-        new EmbeddedChannel(new TightSecurityDecoder());
+    EmbeddedChannel supported = new EmbeddedChannel(new TightSecurityDecoder());
     try {
       supported.writeInbound(Unpooled.buffer(20).writeInt(1).writeInt(0).writeZero(12));
       ByteBuf selection = supported.readOutbound();
@@ -131,6 +130,26 @@ class TightVncSimulationTest {
       }
     } finally {
       supported.finishAndReleaseAll();
+    }
+
+    AtomicReference<Throwable> oversizedCaught = new AtomicReference<>();
+    EmbeddedChannel oversized =
+        new EmbeddedChannel(
+            new TightSecurityDecoder(),
+            new ChannelInboundHandlerAdapter() {
+              @Override
+              public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) {
+                oversizedCaught.set(cause);
+              }
+            });
+    try {
+      oversized.writeInbound(Unpooled.buffer(4).writeInt(1000));
+      assertNotNull(oversizedCaught.get());
+      assertTrue(
+          oversizedCaught.get() instanceof AuthenticationException
+              || oversizedCaught.get().getCause() instanceof AuthenticationException);
+    } finally {
+      oversized.finishAndReleaseAll();
     }
   }
 
