@@ -20,7 +20,7 @@ run = "mvn clean test package"
 [tasks.run]
 description = "Build and launch the standalone OpenJFX VNC viewer"
 depends = ["build"]
-run = "java -jar jfxvnc-app/target/jfxvnc-app-2.0.0-SNAPSHOT-shaded.jar"
+run = "java -jar jfxvnc-app/target/jfxvnc-app-2.0.1-SNAPSHOT-shaded.jar"
 
 [tasks.run-swing]
 description = "Build and launch the rich dark-themed Java Swing VNC client"

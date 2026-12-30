@@ -105,7 +105,7 @@ mvn -pl jfxvnc-app javafx:run
 Or run the shaded JAR directly:
 
 ```shell
-java -jar jfxvnc-app/target/jfxvnc-app-2.0.0-SNAPSHOT-shaded.jar
+java -jar jfxvnc-app/target/jfxvnc-app-2.0.1-SNAPSHOT-shaded.jar
 ```
 
 ## Maven Dependencies
@@ -118,7 +118,7 @@ Import the BOM in `<dependencyManagement>` to keep all JFX VNC module versions a
     <dependency>
       <groupId>org.jfxvnc</groupId>
       <artifactId>jfxvnc-bom</artifactId>
-      <version>2.0.0-SNAPSHOT</version>
+      <version>2.0.0</version>
       <type>pom</type>
       <scope>import</scope>
     </dependency>

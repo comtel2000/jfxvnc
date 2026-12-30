@@ -6,7 +6,7 @@ Guidelines and architecture reference for coding agents and contributors working
 
 JFX VNC is a lightweight, high-performance Java 21 VNC / RFB (3.3–3.8) remote desktop client built on **Netty 4.1**.
 
-- **`master`** is the active **2.x** development line (`2.0.0-SNAPSHOT`, min Java 21).
+- **`master`** is the active **2.x** development line (`2.0.1-SNAPSHOT`, min Java 21).
 - **`1.x`** is the Java 8 maintenance branch (`1.2.1-SNAPSHOT`). Do not backport 2.x breaking changes to `1.x` unless explicitly requested.
 
 ## Tech Stack & Toolchain
