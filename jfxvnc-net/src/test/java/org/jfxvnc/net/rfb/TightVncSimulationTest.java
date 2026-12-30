@@ -3,6 +3,7 @@ package org.jfxvnc.net.rfb;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.netty.bootstrap.ServerBootstrap;
@@ -31,6 +32,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.zip.Deflater;
 import javax.imageio.ImageIO;
 import org.jfxvnc.net.rfb.codec.ClientEventType;
@@ -46,6 +48,9 @@ import org.jfxvnc.net.rfb.codec.decoder.rect.TightRectDecoder;
 import org.jfxvnc.net.rfb.codec.encoder.InputEventEncoder;
 import org.jfxvnc.net.rfb.codec.encoder.InputEventListener;
 import org.jfxvnc.net.rfb.codec.security.SecurityType;
+import org.jfxvnc.net.rfb.codec.security.tight.TightSecurityDecoder;
+import org.jfxvnc.net.rfb.exception.AuthenticationException;
+import org.jfxvnc.net.rfb.exception.ProtocolException;
 import org.jfxvnc.net.rfb.render.DefaultProtocolConfiguration;
 import org.jfxvnc.net.rfb.render.RenderCallback;
 import org.jfxvnc.net.rfb.render.RenderProtocol;
@@ -54,6 +59,99 @@ import org.jfxvnc.net.rfb.render.rect.RawImageRect;
 import org.junit.jupiter.api.Test;
 
 class TightVncSimulationTest {
+
+  @Test
+  void tightDecoderRejectsIncompleteInflateAndOversizedRectangles() throws Exception {
+    EmbeddedChannel channel = new EmbeddedChannel(new ChannelInboundHandlerAdapter());
+    TightRectDecoder decoder = new TightRectDecoder(PixelFormat.RGB_888);
+    try {
+      decoder.setRect(new FrameRect(0, 0, 4, 4, Encoding.TIGHT));
+      byte[] compressed = deflate(new byte[8]);
+      ByteBuf incomplete = Unpooled.buffer();
+      incomplete.writeByte(0x00);
+      writeCompactLength(incomplete, compressed.length);
+      incomplete.writeBytes(compressed);
+      try {
+        assertThrows(
+            java.util.zip.DataFormatException.class,
+            () -> decoder.decode(channel.pipeline().firstContext(), incomplete, new ArrayList<>()));
+      } finally {
+        incomplete.release();
+      }
+
+      decoder.setRect(new FrameRect(0, 0, 65535, 65535, Encoding.TIGHT));
+      ByteBuf oversized = Unpooled.wrappedBuffer(new byte[] {(byte) 0x80});
+      try {
+        assertThrows(
+            ProtocolException.class,
+            () -> decoder.decode(channel.pipeline().firstContext(), oversized, new ArrayList<>()));
+      } finally {
+        oversized.release();
+      }
+    } finally {
+      decoder.close();
+      channel.finishAndReleaseAll();
+    }
+  }
+
+  @Test
+  void tightSecurityRejectsUnofferedNoTunnel() {
+    AtomicReference<Throwable> caught = new AtomicReference<>();
+    EmbeddedChannel channel =
+        new EmbeddedChannel(
+            new TightSecurityDecoder(),
+            new ChannelInboundHandlerAdapter() {
+              @Override
+              public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) {
+                caught.set(cause);
+              }
+            });
+    try {
+      ByteBuf tunnels = Unpooled.buffer(24);
+      tunnels.writeInt(1).writeInt(1).writeZero(12);
+      channel.writeInbound(tunnels);
+      assertNotNull(caught.get());
+      assertTrue(
+          caught.get() instanceof AuthenticationException
+              || caught.get().getCause() instanceof AuthenticationException);
+    } finally {
+      channel.finishAndReleaseAll();
+    }
+
+    EmbeddedChannel supported = new EmbeddedChannel(new TightSecurityDecoder());
+    try {
+      supported.writeInbound(Unpooled.buffer(20).writeInt(1).writeInt(0).writeZero(12));
+      ByteBuf selection = supported.readOutbound();
+      assertNotNull(selection);
+      try {
+        assertEquals(0, selection.readInt());
+      } finally {
+        selection.release();
+      }
+    } finally {
+      supported.finishAndReleaseAll();
+    }
+
+    AtomicReference<Throwable> oversizedCaught = new AtomicReference<>();
+    EmbeddedChannel oversized =
+        new EmbeddedChannel(
+            new TightSecurityDecoder(),
+            new ChannelInboundHandlerAdapter() {
+              @Override
+              public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) {
+                oversizedCaught.set(cause);
+              }
+            });
+    try {
+      oversized.writeInbound(Unpooled.buffer(4).writeInt(1000));
+      assertNotNull(oversizedCaught.get());
+      assertTrue(
+          oversizedCaught.get() instanceof AuthenticationException
+              || oversizedCaught.get().getCause() instanceof AuthenticationException);
+    } finally {
+      oversized.finishAndReleaseAll();
+    }
+  }
 
   @Test
   void tightFillAndJpegAndPaletteAndGradientDecodeCorrectly() throws Exception {
